@@ -3,6 +3,7 @@
 ## 1.0.0 (2026-12-03)
 - First public release (Nexus Mods). Same as 0.3.0, which John tested on Windows: every windowed size and every return to fullscreen worked.
 - Rows: Display mode, Resolution (fullscreen = screen size), Unity Launcher, and Monitor with 2+ monitors (not yet tested).
+- The DLL is now always called DisplayHaacks.dll, so an update replaces it (John's idea). The version is inside the file (MelonLoader log, Properties > Details) and in the zip's name.
 
 ## 0.3.0 (2026-12-03)
 - John's test of 0.2.3: still black. Across all his logs, after a smaller fullscreen size had been used, the next two tries at 2560 x 1440 fullscreen went black whichever way, and the third worked; Windows reported the same window state for black and working tries.

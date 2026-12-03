@@ -45,7 +45,7 @@ If the launcher is hidden and you want it once, **hold Shift or Ctrl while the g
 
 ## Install
 
-1. Put `DisplayHaacks-verX.Y.Z.dll` in the game's `Mods` folder.
+1. Put `DisplayHaacks.dll` in the game's `Mods` folder. To update, replace it with the new one (the name never changes; the version shows in MelonLoader's log and in the file's Properties > Details).
 2. If you use Mod Haacks with TimsRetroSessions' Disable Unity Launcher, you can keep it or switch it off and use the Unity Launcher row instead. Both work; only one decides at a time.
 
 To remove: set the Unity Launcher row to Shown first if you want the launcher back, then delete the DLL.

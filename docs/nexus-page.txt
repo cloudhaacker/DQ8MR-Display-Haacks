@@ -46,11 +46,12 @@ The Unity Launcher (the little window that opens before the game) is the only pl
 [*]Extract this zip into the game folder (the one with DQ8MR.exe). The DLL goes in the [b]Mods[/b] folder.
 [*]Start the game and open Settings > Video.
 [/list]
+[b]Updating:[/b] extract the new zip the same way and let it replace DisplayHaacks.dll. The file name never changes, so there's nothing old to delete. (Your version shows in MelonLoader\Latest.log.)
 [b]Mod Haacks users:[/b] put the zip's contents in a folder inside ModHaacks and switch it on in the Mods screen instead.
 
 [b]Using "Disable Unity Launcher" by TimsRetroSessions?[/b] You can keep it, or switch it off and use the Unity Launcher row instead. If Mod Haacks has it switched on, the row shows "Set by Mod Haacks" and leaves the file alone, so the two never fight.
 
-[b]Uninstall:[/b] if you want the launcher back, set Unity Launcher to Shown first, then delete DisplayHaacks-ver1.0.0.dll from Mods.
+[b]Uninstall:[/b] if you want the launcher back, set Unity Launcher to Shown first, then delete DisplayHaacks.dll from Mods.
 
 [size=4][b]Good to know[/b][/size]
 [list]
@@ -80,7 +81,7 @@ Asset use permission: You are allowed to use the assets in this file without per
 (The code is MIT licensed on GitHub, which already allows all of this with credit.)
 
 --- File to upload ---
-DisplayHaacks-ver1.0.0.zip (contains Mods\DisplayHaacks-ver1.0.0.dll). File category: Main Files. Description: "Extract into the game folder."
+DisplayHaacks-ver1.0.0.zip (contains Mods\DisplayHaacks.dll). File category: Main Files. Description: "Extract into the game folder."
 
 --- Images ---
 Your screenshot of Settings > Video showing the rows. A second one of the "Keep this display?" pop-up would show off the safety feature.

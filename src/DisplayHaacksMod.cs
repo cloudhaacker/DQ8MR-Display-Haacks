@@ -2,6 +2,14 @@ using System;
 using MelonLoader;
 using UnityEngine;
 
+// The DLL keeps one name (DisplayHaacks.dll) so an update simply replaces it; the version lives here instead, shown
+// in MelonLoader's log and in Windows' file Properties > Details.
+[assembly: System.Reflection.AssemblyVersion(DisplayHaacks.DisplayHaacksMod.Version)]
+[assembly: System.Reflection.AssemblyFileVersion(DisplayHaacks.DisplayHaacksMod.Version)]
+[assembly: System.Reflection.AssemblyInformationalVersion(DisplayHaacks.DisplayHaacksMod.Version)]
+[assembly: System.Reflection.AssemblyTitle("Display Haacks")]
+[assembly: System.Reflection.AssemblyProduct("Display Haacks")]
+[assembly: System.Reflection.AssemblyCopyright("cloudhaacker (ideas, design, testing) and Claude (code), MIT")]
 [assembly: MelonInfo(typeof(DisplayHaacks.DisplayHaacksMod), "Display Haacks", DisplayHaacks.DisplayHaacksMod.Version, "cloudhaacker (ideas, design, testing) and Claude (code); Unity Launcher values from TimsRetroSessions")]
 
 namespace DisplayHaacks

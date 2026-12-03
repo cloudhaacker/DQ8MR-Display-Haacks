@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 out=${OUT:-/tmp/displayhaacks-tests}
 mkdir -p "$out"
 "$here/build.sh" "$1" "$2" "$out"
-dll=$(ls "$out"/DisplayHaacks-ver*.dll | tail -1)
+dll="$out/DisplayHaacks.dll"
 mcs -nowarn:1701 -out:"$out/LauncherTests.exe" "$here"/src/Engine/*.cs "$here/tests/LauncherTests.cs"
 mono "$out/LauncherTests.exe" "$3" ${4:+"$4"}
 mcs -nowarn:1701 -out:"$out/VideoRowsTest.exe" "$here/tests/VideoRowsTest.cs"
