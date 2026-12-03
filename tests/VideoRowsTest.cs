@@ -109,21 +109,56 @@ class VideoRowsTest
         Check(page.StartsWith("[Framerate ] [Display mode Windowed] [Resolution 1280 x 720] [Monitor 1] [Unity Launcher Shown]"), "Video page: Framerate, then our four rows with today's values");
         Check(page.EndsWith("[Back ] "), "Back stays last");
 
-        // Right on Resolution: shows the next size at once, applies only after the pause.
+        // Left/right only picks; nothing changes until Confirm, however long the player waits.
         var change = settings.GetMethod("Change", All);
+        var activate = settings.GetMethod("Activate", All);
         var tick = rows.GetMethod("Tick", All);
+        var popup = mod.GetType("DisplayHaacks.KeepPopup");
+        Func<bool> open = () => (bool)popup.GetProperty("IsOpen", All).GetValue(null, null);
         Invoke(change, s, index["Resolution"], 1);
         Invoke(change, s, index["Resolution"], 1);
-        Check(Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "two presses right: row shows 2560 x 1440");
-        clock = 0.5f; Invoke(tick, null);
-        Check(lastSet == "", "nothing applied while still pressing");
+        Check(Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440 (Confirm to apply)", "two presses right: row shows 2560 x 1440 (Confirm to apply)");
         Invoke(change, s, index["Display mode"], -1);
-        clock = 1.0f; Invoke(tick, null);
-        Check(lastSet == "", "pause restarts after Display mode press");
-        clock = 1.4f; Invoke(tick, null);
-        Check(lastSet == "2560x1440 full", "applied once after the pause: " + lastSet);
-        clock = 1.5f; Invoke(tick, null);
-        Check(Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "rows show the new display");
+        Check(Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen (Confirm to apply)", "Display mode shows Fullscreen (Confirm to apply)");
+        clock = 30f; Invoke(tick, null);
+        Check(lastSet == "", "nothing applied by waiting");
+        Invoke(change, s, index["Display mode"], 1);
+        Check(Value(optT, Row(optAll, optT, "Display mode")) == "Windowed", "back on today's mode: no hint");
+
+        // Confirm applies and opens Keep; no answer -> the old display comes back by itself.
+        Invoke(activate, s, index["Resolution"]);
+        Check(lastSet == "2560x1440 window" && open(), "Confirm applied 2560x1440 windowed and opened Keep");
+        clock = 40f; Invoke(tick, null);
+        Check(open(), "still asking after 10 s");
+        clock = 45.1f; Invoke(tick, null);
+        Check(!open() && lastSet == "1280x720 window", "no answer in 15 s: back to 1280x720 windowed (" + lastSet + ")");
+        Check(Value(optT, Row(optAll, optT, "Resolution")) == "1280 x 720", "row shows 1280 x 720 again");
+
+        // Pick fullscreen + 2560, Confirm, Keep.
+        Invoke(change, s, index["Resolution"], 2);
+        Invoke(change, s, index["Display mode"], 1);
+        Invoke(activate, s, index["Display mode"]);
+        Check(lastSet == "2560x1440 full" && open(), "Confirm on Display mode applies both picks");
+        popup.GetMethod("Close", All).Invoke(null, new object[] { true, "test" });
+        clock = 100f; Invoke(tick, null);
+        Check(!open() && lastSet == "2560x1440 full", "Keep: stays 2560x1440 fullscreen");
+        Check(Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "rows show the kept display");
+
+        // Confirm with nothing picked does nothing; a pick left behind on leaving the page is dropped.
+        lastSet = "";
+        Invoke(activate, s, index["Resolution"]);
+        Check(lastSet == "" && !open(), "Confirm with nothing picked: no change, no pop-up");
+        Invoke(change, s, index["Resolution"], -1);
+        Invoke(settings.GetMethod("SetPage", All), s, Enum.ToObject(pageT, 0));
+        Invoke(settings.GetMethod("SetPage", All), s, Enum.ToObject(pageT, 1));
+        Check(lastSet == "" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "leaving the page drops the unapplied pick");
+
+        // Quitting with Keep open goes back, so Unity saves the display the player last kept.
+        Invoke(change, s, index["Resolution"], -1);
+        Invoke(activate, s, index["Resolution"]);
+        Check(open(), "Keep open before quitting");
+        rows.GetMethod("OnQuit", All).Invoke(null, null);
+        Check(!open() && lastSet == "2560x1440 full", "quit with Keep open: back to 2560x1440 fullscreen");
 
         // Monitor 2 for next start.
         Invoke(change, s, index["Monitor"], 1);
@@ -132,7 +167,7 @@ class VideoRowsTest
 
         // Unity Launcher: hide, file changed in place with a backup; show again restores it byte for byte.
         var lsT = mod.GetType("DisplayHaacks.Engine.LauncherSetting");
-        Invoke(change, s, index["Unity Launcher"], 1);
+        Invoke(activate, s, index["Unity Launcher"]);
         object st = lsT.GetMethod("Read").Invoke(null, new object[] { File.ReadAllBytes(ggm) });
         Check((int)lsT.GetProperty("Dialog").GetValue(st, null) == 2 && (bool)lsT.GetProperty("Resizable").GetValue(st, null), "Launcher hidden in the game folder's file");
         Check(Value(optT, Row(optAll, optT, "Unity Launcher")) == "Hidden (next start)", "row says Hidden (next start)");
@@ -151,6 +186,16 @@ class VideoRowsTest
         bool refused = false;
         try { lf.GetMethod("Apply").Invoke(null, new object[] { dir, true }); } catch (TargetInvocationException e) { refused = true; Console.WriteLine("    | refused: " + e.InnerException.Message); }
         Check(refused && Same(File.ReadAllBytes(ggm), File.ReadAllBytes(a[3])), "won't change a file Mod Haacks placed");
+        // Switched on in Mod Haacks but not placed yet (it places at exit): counts too.
+        string modDir = Path.Combine(Path.Combine(Path.Combine(dir, "ModHaacks"), "Disable Unity Launcher"), "DQ8MR_Data");
+        Directory.CreateDirectory(modDir);
+        File.WriteAllText(Path.Combine(modDir, "globalgamemanagers"), "x");
+        File.WriteAllText(Path.Combine(Path.Combine(dir, "ModHaacks"), "state.txt"), "want\tDisable Unity Launcher\ton\nend\n");
+        Check((string)lf.GetMethod("PlacedByModHaacks").Invoke(null, new object[] { dir }) == "Disable Unity Launcher", "switched on but not yet placed: also seen");
+        Invoke(change, s, index["Unity Launcher"], 1);
+        Check(Value(optT, Row(optAll, optT, "Unity Launcher")) == "Set by Mod Haacks" && Same(File.ReadAllBytes(ggm), File.ReadAllBytes(a[3])), "row says Set by Mod Haacks and leaves the file alone");
+        File.WriteAllText(Path.Combine(Path.Combine(dir, "ModHaacks"), "state.txt"), "want\tDisable Unity Launcher\toff\nend\n");
+        Check(lf.GetMethod("PlacedByModHaacks").Invoke(null, new object[] { dir }) == null, "switched off: row free again");
 
         Directory.Delete(dir, true);
         Console.WriteLine(failed == 0 ? "all passed" : failed + " failed");

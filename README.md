@@ -12,12 +12,14 @@ Settings > Video, above VSync:
 
 | Row | Choices | When it applies |
 |---|---|---|
-| Display mode | Fullscreen, Windowed | About a second after you stop pressing left/right |
-| Resolution | The sizes your monitor offers | About a second after you stop pressing left/right |
+| Display mode | Fullscreen, Windowed | Pick with left/right, press Confirm to apply, then Keep |
+| Resolution | The sizes your monitor offers | Pick with left/right, press Confirm to apply, then Keep |
 | Monitor | 1, 2, ... (only shown with two or more monitors) | Next start |
 | Unity Launcher | Shown, Hidden | Next start |
 
-- The short wait on Display mode and Resolution means scrolling through the list doesn't resize the window at every step. Only the size you stop on is applied.
+- Scrolling through Display mode and Resolution changes nothing yet: the picked value shows "(Confirm to apply)". Press Confirm on either row to apply both.
+- After applying, a **Keep this display?** pop-up appears. Choose Keep to stay. Go back, Back, or **no answer within 15 seconds** returns to the display you had. So if a change ever leaves the screen black or unreadable, just wait: it comes back by itself.
+- Leaving the Video page without pressing Confirm drops the pick.
 - Unity remembers the display mode and resolution by itself, so the next start uses them, with or without the launcher.
 - "Fullscreen" here is the game's own fullscreen. In this Unity version (2017.4) that is a borderless window covering the screen.
 - **Under Wine** (for example DroidDeck on the AYN Thor), DroidDeck decides the window size, so only the Unity Launcher row appears there.
@@ -32,7 +34,7 @@ How it does that safely:
 - It checks the file is laid out the way Unity 2017.4 writes it, and changes nothing if not.
 - It keeps a copy of the file from before each change in `UserData/DisplayHaacks/globalgamemanagers.before-change`.
 - It writes a temporary copy first, checks it, then puts it in place and checks it again.
-- If Mod Haacks has placed another mod's copy of the file (for example Disable Unity Launcher), the row says "Set by Mod Haacks" and leaves the file alone. Switch that mod off in Mod Haacks to use the row instead.
+- If a Mod Haacks mod that carries its own copy of the file (for example Disable Unity Launcher) is switched on, or its copy is in place, the row says "Set by Mod Haacks" and leaves the file alone. Switch that mod off in Mod Haacks to use the row instead.
 
 If the launcher is hidden and you want it once, Unity is meant to show it when a key is held while the game starts. Which key exactly still needs a test (see Status).
 
@@ -52,9 +54,10 @@ To remove: set the Unity Launcher row to Shown first if you want the launcher ba
 
 | Version | What | State |
 |---|---|---|
-| 0.1.0 | Display mode, Resolution, Monitor and Unity Launcher rows | Built and tested offline against the real game code; awaiting John's Windows test |
+| 0.1.0 | Display mode, Resolution, Monitor and Unity Launcher rows | John's Windows test 2026-12-03: rows, resizing and the launcher row work; one black screen going back to 2560 x 1440 fullscreen |
+| 0.2.0 | Pick, Confirm, then "Keep this display?" with automatic go-back after 15 s; launcher row also sees a switched-on (not yet placed) Mod Haacks launcher mod | Tested offline; awaiting John's test |
 
-Still to try in the game: the rows on a real Video page, resizing in both modes, the Monitor row with two monitors, the launcher hidden and shown again, and which key brings the launcher back while hidden.
+Still to try in the game: the Keep pop-up (Keep, Go back, Back, and waiting it out), the Monitor row with two monitors, and which key brings the launcher back while hidden.
 
 ## Building
 

@@ -23,20 +23,29 @@ namespace DisplayHaacks.Engine
             return Path.Combine(Path.Combine(gameDir, "UserData"), "DisplayHaacks");
         }
 
-        // The mod Mod Haacks has placed at DQ8MR_Data/globalgamemanagers, or null. Read from ModHaacks/state.txt,
-        // whose lines look like "placed <tab> <mod> <tab> <relative path> <tab> <sha256>".
+        // The Mod Haacks mod that decides DQ8MR_Data/globalgamemanagers, or null. From ModHaacks/state.txt:
+        //   "placed <tab> <mod> <tab> <relative path> <tab> <sha256>"  - its copy is in the game folder now;
+        //   "want <tab> <mod> <tab> on"                                - switched on, placed at the next exit or start,
+        //     counted when that mod's folder (ModHaacks/<mod>/) holds a DQ8MR_Data/globalgamemanagers.
         public static string PlacedByModHaacks(string gameDir)
         {
-            string state = Path.Combine(Path.Combine(gameDir, "ModHaacks"), "state.txt");
+            string root = Path.Combine(gameDir, "ModHaacks");
+            string state = Path.Combine(root, "state.txt");
             if (!File.Exists(state)) return null;
             try
             {
                 foreach (string line in File.ReadAllLines(state))
                 {
                     string[] p = line.Split('\t');
-                    if (p.Length != 4 || p[0] != "placed") continue;
-                    string target = p[2].Replace('\\', '/').Trim('/');
-                    if (string.Equals(target, "DQ8MR_Data/globalgamemanagers", StringComparison.OrdinalIgnoreCase)) return p[1];
+                    if (p.Length == 4 && p[0] == "placed")
+                    {
+                        string target = p[2].Replace('\\', '/').Trim('/');
+                        if (string.Equals(target, "DQ8MR_Data/globalgamemanagers", StringComparison.OrdinalIgnoreCase)) return p[1];
+                    }
+                    else if (p.Length == 3 && p[0] == "want" && p[2] == "on" && HasLauncherFile(Path.Combine(root, p[1])))
+                    {
+                        return p[1];
+                    }
                 }
             }
             catch (Exception e)
@@ -44,6 +53,16 @@ namespace DisplayHaacks.Engine
                 Log("could not read " + state + ": " + e.Message);
             }
             return null;
+        }
+
+        private static bool HasLauncherFile(string modDir)
+        {
+            if (modDir.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Directory.Exists(modDir)) return false;
+            foreach (string f in Directory.GetFiles(modDir, "globalgamemanagers", SearchOption.AllDirectories))
+            {
+                if (string.Equals(Path.GetFileName(Path.GetDirectoryName(f)), "DQ8MR_Data", StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
 
         public static LauncherSetting ReadNow(string gameDir)

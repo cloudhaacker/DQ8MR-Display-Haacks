@@ -3,6 +3,9 @@
 Read this first when picking the project up in a new session.
 
 ## Current state (2026-12-03)
+- **0.2.0 built, tested offline (44 checks), awaiting John's test.** John's Windows test of 0.1.0 (3 logs, 13:05-13:12): rows appeared (1 monitor, so no Monitor row), every resize logged as done, launcher Hidden/Shown wrote the file and took effect on restart (13:10 start read dialog 2, 13:11 start read dialog 1). Problem: going back to 2560 x 1440 fullscreen from windowed (or from 1600 x 900 fullscreen) sometimes left a black screen; Unity reported the size as reached, the game kept running, and the next start was fine at that size. Which exact step goes black is not pinned down.
+  - 0.2.0 (John's idea, refined): left/right only picks ("(Confirm to apply)" on the picked value), Confirm (SettingsScreen.Activate prefix) applies both picks, then KeepPopup "Keep this display?" (Keep / Go back; Back = Go back; 15 s countdown from OnUpdate reverts with no answer). Pop-up drawn in a SettingsScreen.Draw postfix with the toolkit skin (ToolkitUi copied from Mod Haacks), input taken in a Tick prefix. Unapplied picks are dropped on SetPage; OnQuit reverts if the pop-up is open.
+  - Mod Haacks gave no conflict for Disable Unity Launcher vs Display Haacks: Mod Haacks can't know a DLL mod edits globalgamemanagers. Display Haacks' side now also treats a switched-on (not yet placed) Mod Haacks mod with DQ8MR_Data/globalgamemanagers as the owner. The Mod Haacks side (a declared-files line in mod.txt, or a known list) is noted in Mod Haacks' HANDOFF on `next`.
 - **0.1.0 built, tested offline, awaiting John's Windows test.** Started from the Mod Haacks HANDOFF entry of 2026-12-03 (branch `next` of cloudhaacker/DQ8MR-Mod-Haacks-Menu): display settings as their own small mod, not part of Mod Haacks.
 - Rows on Settings > Video, above VSync: Display mode (Fullscreen/Windowed), Resolution, Monitor (only with 2+ monitors, next start, Unity's `UnitySelectMonitor` pref), Unity Launcher (Shown/Hidden, next start). Under Wine only the Unity Launcher row.
 - How the rows get there: the toolkit's own option list `DQ8MR.Mods.Toolkit.ModOptions.Add(label, choices, Func<int> get, Action<int> set, order)` (internal, so called through reflection). The toolkit chooses a row's page by label in `SettingsScreen.VideoOrder`/`OptionPage`; a Harmony postfix on `VideoOrder` returns 0 for our labels (Video page, first group). Our Order values 1-4 sort before VSync (45) and Run in background (47). A postfix on `SetPage(Video)` refreshes the resolution list. No drawing or input code of our own.
@@ -41,3 +44,4 @@ Read this first when picking the project up in a new session.
 
 ## Release history
 - 0.1.0 (2026-12-03): Display mode, Resolution, Monitor and Unity Launcher rows.
+- 0.2.0 (2026-12-03): pick, Confirm, Keep this display? with 15 s automatic go-back.

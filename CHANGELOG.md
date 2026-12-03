@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (2026-12-03)
+- John's test of 0.1.0: going back to 2560 x 1440 fullscreen from windowed left the screen black (game still running; fine after a restart).
+- Display mode and Resolution no longer apply on their own. Left/right picks (shown with "(Confirm to apply)"), Confirm applies, then a "Keep this display?" pop-up. No answer within 15 seconds, Go back, or Back returns to the previous display, so a black screen fixes itself.
+- Leaving the Video page drops an unapplied pick; quitting with the pop-up open goes back first.
+- Unity Launcher row: also shows "Set by Mod Haacks" when a Mod Haacks mod carrying globalgamemanagers is switched on but not yet placed.
+
 ## 0.1.0 (2026-12-03)
 - First version. Settings > Video gets four rows above VSync: Display mode (Fullscreen/Windowed), Resolution, Monitor (with two or more monitors, next start) and Unity Launcher (Shown/Hidden, next start).
 - Display mode and Resolution apply about a second after the last press.

@@ -8,18 +8,21 @@ using DisplayHaacks.Engine;
 namespace DisplayHaacks
 {
     // The rows Display Haacks adds to the game's Settings > Video page, above VSync:
-    //   Display mode    Fullscreen / Windowed                  applies about a second after the last press
-    //   Resolution      the sizes the monitor offers           applies about a second after the last press
+    //   Display mode    Fullscreen / Windowed                  left/right picks, Confirm applies, then "Keep?"
+    //   Resolution      the sizes the monitor offers           left/right picks, Confirm applies, then "Keep?"
     //   Monitor         1, 2, ... (only with 2+ monitors)      applies next start
     //   Unity Launcher  Shown / Hidden                         applies next start
     //
     // How: the Masterpiece Reborn toolkit keeps a list of option rows (ModOptions.All; its own VSync, Anti-aliasing,
-    // Run in background... rows are in it). Each row has a label, its choices, and Get/Set. Display Haacks adds its rows
-    // to that same list, so they look, move and click exactly like the game's own. The toolkit picks a row's page from
-    // its label (SettingsScreen.VideoOrder); a small Harmony postfix there says "Video page, first group" for our labels.
+    // Run in background... rows are in it). Each row has a label, its choices, and Get/Set. Display Haacks adds its
+    // rows to that same list, so they look, move and click exactly like the game's own. The toolkit picks a row's page
+    // from its label (SettingsScreen.VideoOrder); a small Harmony postfix there says "Video page, first group" for our
+    // labels.
     //
-    // Why the delay on Display mode and Resolution: every change resizes the window, so scrolling through ten sizes
-    // would resize ten times. Waiting until the player stops pressing applies only the one they stop on.
+    // Why pick-then-confirm (John's test of 0.1.0, 2026-12-03): going back to 2560 x 1440 fullscreen from windowed left
+    // the screen black (the game kept running). A display change now happens only when the player presses Confirm on
+    // the row, and a "Keep this display?" pop-up follows. Without "Keep" within 15 seconds, the old display comes back
+    // by itself, so a black or unreadable screen fixes itself. Scrolling through sizes never asks anything.
     //
     // Under Wine (AYN Thor with DroidDeck Dual Screen), the window size belongs to DroidDeck, so only the
     // Unity Launcher row is added there.
@@ -30,21 +33,21 @@ namespace DisplayHaacks
         public const string MonitorLabel = "Monitor";
         public const string LauncherLabel = "Unity Launcher";
         public const string MonitorPref = "UnitySelectMonitor"; // Unity's own saved monitor choice, read at start
-        public const float ApplyDelay = 0.8f;
+        public const string ApplyHint = " (Confirm to apply)";
         private const int VideoPage = 1; // SettingsScreen.Page.Video
         private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
         internal static Action<string> Log = delegate (string s) { MelonLogger.Msg(s); }; // swapped by offline tests
 
         private static readonly List<string> labels = new List<string>();
-        private static FieldInfo choicesField, labelField;
+        private static FieldInfo choicesField, labelField, inputField;
         private static IList optionList;
+        private static MethodInfo rowAt;
         private static string gameDir;
 
-        // Display mode and resolution
+        // Display mode and resolution: what the player has picked but not yet applied (-1 = nothing picked)
         private static List<Platform.Size> sizes = new List<Platform.Size>();
         private static int pendingSize = -1, pendingMode = -1;
-        private static float applyAt = -1, settleUntil = -1;
 
         // Monitor
         private static int monitors, bootMonitor;
@@ -65,22 +68,29 @@ namespace DisplayHaacks
             FieldInfo allField = options.GetField("All", All);
             choicesField = option.GetField("Choices", All);
             labelField = option.GetField("Label", All);
+            inputField = settings.GetField("_input", All);
+            rowAt = settings.GetMethod("RowAt", All);
             MethodInfo videoOrder = settings.GetMethod("VideoOrder", All, null, new[] { typeof(string) }, null);
-            MethodInfo setPage = null;
-            foreach (MethodInfo m in settings.GetMethods(All)) if (m.Name == "SetPage" && m.DeclaringType == settings) setPage = m;
-            if (add == null || allField == null || choicesField == null || labelField == null || videoOrder == null || setPage == null)
+            if (add == null || allField == null || choicesField == null || labelField == null || videoOrder == null || rowAt == null)
                 throw new Exception("the toolkit's option rows changed shape");
             optionList = (IList)allField.GetValue(null);
 
             harmony.Patch(videoOrder, null, new HarmonyLib.HarmonyMethod(typeof(VideoRows).GetMethod("AfterVideoOrder", All)));
-            harmony.Patch(setPage, null, new HarmonyLib.HarmonyMethod(typeof(VideoRows).GetMethod("AfterSetPage", All)));
+            Patch(harmony, settings, "SetPage", null, "AfterSetPage");
 
             if (displayRows)
             {
+                // Confirm on Display mode / Resolution applies; the Keep pop-up takes the Settings screen's frames.
+                Patch(harmony, settings, "Activate", "BeforeActivate", null);
+                Patch(harmony, settings, "Tick", "BeforeTick", null);
+                Patch(harmony, settings, "Draw", null, "AfterDraw");
+                string problem;
+                if (!KeepPopup.Init(out problem)) Log("the Keep pop-up can't be drawn (" + problem + "); a display change still goes back by itself after " + KeepPopup.Seconds + " s unless kept");
+
                 RefreshSizes();
-                Add(add, ModeLabel, new[] { "Fullscreen", "Windowed" }, GetMode, SetMode, 1);
+                Add(add, ModeLabel, ModeChoices(), GetMode, SetMode, 1);
                 Add(add, ResolutionLabel, SizeChoices(), GetSize, SetSize, 2);
-                Log("display now " + Platform.Current() + (Platform.Fullscreen() ? " fullscreen" : " windowed") + ", monitor offers " + SizeChoicesText());
+                Log("display now " + Describe(Platform.Current(), Platform.Fullscreen()) + ", monitor offers " + string.Join(", ", Plain(SizeChoices())));
                 monitors = SafeMonitorCount();
                 bootMonitor = Clamp(Platform.GetPref(MonitorPref, 0), monitors);
                 if (monitors > 1)
@@ -110,9 +120,19 @@ namespace DisplayHaacks
             {
                 Log("can't read the Unity Launcher setting, so its row only shows that: " + e.Message);
             }
-            if (launcherOwner != null) Log("Mod Haacks has placed \"" + launcherOwner + "\" at DQ8MR_Data/globalgamemanagers, so that mod decides the Unity Launcher; the row shows it and doesn't change the file");
+            LogOwner();
             Add(add, LauncherLabel, LauncherChoices(), GetLauncher, SetLauncher, 4);
             Log("added " + string.Join(", ", labels.ToArray()) + " to Settings > Video");
+        }
+
+        private static void Patch(HarmonyLib.Harmony harmony, Type t, string method, string prefix, string postfix)
+        {
+            MethodInfo target = null;
+            foreach (MethodInfo m in t.GetMethods(All)) if (m.Name == method && m.DeclaringType == t) target = m;
+            if (target == null) throw new Exception("SettingsScreen." + method + " missing");
+            harmony.Patch(target,
+                prefix == null ? null : new HarmonyLib.HarmonyMethod(typeof(VideoRows).GetMethod(prefix, All)),
+                postfix == null ? null : new HarmonyLib.HarmonyMethod(typeof(VideoRows).GetMethod(postfix, All)));
         }
 
         private static void Add(MethodInfo add, string label, string[] choices, Func<int> get, Action<int> set, int order)
@@ -133,6 +153,16 @@ namespace DisplayHaacks
             if (row != null) choicesField.SetValue(row, choices);
         }
 
+        // The label of the option row at a Settings list index, or null for the toolkit's own fixed rows.
+        private static string LabelAt(object settings, int index)
+        {
+            object[] args = { index, 0 };
+            int row = Convert.ToInt32(rowAt.Invoke(settings, args));
+            if (row != -1) return null;
+            int opt = (int)args[1];
+            return opt >= 0 && opt < optionList.Count ? (string)labelField.GetValue(optionList[opt]) : null;
+        }
+
         // Toolkit: VideoOrder(label) >= 0 puts a row on the Video page; 0 is the first group (with VSync). Our Order
         // numbers (1-4) are below VSync's (45), so our rows come first.
         private static void AfterVideoOrder(object[] __args, ref int __result)
@@ -141,30 +171,118 @@ namespace DisplayHaacks
             if (label != null && labels.Contains(label)) __result = 0;
         }
 
-        // The Video page is being built: re-read the sizes in case the window was dragged or the monitor changed.
+        // Any page change: a picked but unapplied display choice is dropped, and the rows re-read what is true now.
         private static void AfterSetPage(object[] __args)
         {
             try
             {
-                if (Convert.ToInt32(__args[0]) != VideoPage || !labels.Contains(ResolutionLabel)) return;
-                if (pendingSize < 0) RefreshSizes();
-                SetChoices(ResolutionLabel, SizeChoices());
+                if (pendingSize >= 0 || pendingMode >= 0) Log("left the Video page without pressing Confirm; display choice not applied");
+                pendingSize = pendingMode = -1;
+                if (Convert.ToInt32(__args[0]) != VideoPage) return;
+                if (labels.Contains(ResolutionLabel)) RefreshRows();
+                string owner = LauncherFile.PlacedByModHaacks(gameDir);
+                if (owner != launcherOwner)
+                {
+                    launcherOwner = owner;
+                    LogOwner();
+                }
+                SetChoices(LauncherLabel, LauncherChoices());
             }
             catch (Exception e)
             {
-                MelonLogger.Warning("could not refresh the resolution list: " + e.Message);
+                MelonLogger.Warning("could not refresh the Video rows: " + e.Message);
             }
         }
 
-        // ---- Display mode and Resolution ----
+        // Confirm on Display mode or Resolution: apply what was picked and ask to keep it.
+        private static bool BeforeActivate(object __instance, object[] __args, ref bool __result)
+        {
+            string label;
+            try { label = LabelAt(__instance, (int)__args[0]); } catch (Exception) { return true; }
+            if (label != ModeLabel && label != ResolutionLabel) return true;
+            __result = true;
+            if (pendingSize < 0 && pendingMode < 0) return false; // nothing picked: Confirm does nothing here
+            Platform.Size from = Platform.Current();
+            bool fromFull = Platform.Fullscreen();
+            Platform.Size to = pendingSize >= 0 && pendingSize < sizes.Count ? sizes[pendingSize] : from;
+            bool toFull = pendingMode >= 0 ? pendingMode == 0 : fromFull;
+            pendingSize = pendingMode = -1;
+            if (to.W == from.W && to.H == from.H && toFull == fromFull)
+            {
+                RefreshRows();
+                return false;
+            }
+            Log("display: " + Describe(from, fromFull) + " -> " + Describe(to, toFull) + " (Confirm pressed)");
+            if (!SetDisplay(to, toFull)) { RefreshRows(); return false; }
+            KeepPopup.Open(Describe(to, toFull), Describe(from, fromFull), delegate
+            {
+                Log("display kept: " + Describe(Platform.Current(), Platform.Fullscreen()));
+                RefreshRows();
+            }, delegate (string why)
+            {
+                Log("display going back to " + Describe(from, fromFull) + " (" + why + ")");
+                SetDisplay(from, fromFull);
+                RefreshRows();
+            });
+            return false;
+        }
+
+        // While the Keep pop-up is open it gets the Settings screen's frames, so Settings doesn't also react to input.
+        private static bool BeforeTick(object __instance, ref bool __result)
+        {
+            if (!KeepPopup.IsOpen) return true;
+            KeepPopup.Tick();
+            if (!KeepPopup.IsOpen)
+            {
+                // The press that closed the pop-up must not also act on Settings.
+                try { ToolkitUi.ResetNav(inputField.GetValue(__instance)); } catch (Exception) { }
+            }
+            __result = true;
+            return false;
+        }
+
+        private static void AfterDraw(object[] __args)
+        {
+            if (KeepPopup.IsOpen) KeepPopup.Draw(__args[0]);
+        }
+
+        private static bool SetDisplay(Platform.Size size, bool full)
+        {
+            try
+            {
+                Platform.SetResolution(size.W, size.H, full);
+                return true;
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Warning("Unity refused the display change: " + e.Message);
+                return false;
+            }
+        }
+
+        // Called every frame by the mod: the Keep pop-up's countdown runs even when nothing can be seen or pressed.
+        public static void Tick()
+        {
+            KeepPopup.Countdown();
+        }
+
+        // ---- Display mode and Resolution rows ----
+
+        private static string Describe(Platform.Size s, bool full) { return s + (full ? " fullscreen" : " windowed"); }
+
+        private static void RefreshRows()
+        {
+            RefreshSizes();
+            SetChoices(ResolutionLabel, SizeChoices());
+            SetChoices(ModeLabel, ModeChoices());
+        }
 
         private static void RefreshSizes()
         {
             var list = new List<Platform.Size>();
-            Platform.Size now = Platform.Current();
             List<Platform.Size> offered;
             try { offered = Platform.Offered(); } catch (Exception) { offered = new List<Platform.Size>(); }
-            offered.Add(now);
+            offered.Add(Platform.Current());
             foreach (Platform.Size s in offered)
             {
                 if (s.W <= 0 || s.H <= 0) continue;
@@ -176,14 +294,46 @@ namespace DisplayHaacks
             sizes = list;
         }
 
+        // The picked-but-not-applied choice carries the hint, so the player knows Confirm is needed.
         private static string[] SizeChoices()
         {
-            var c = new string[sizes.Count];
-            for (int i = 0; i < sizes.Count; i++) c[i] = sizes[i].ToString();
-            return c.Length > 0 ? c : new[] { "?" };
+            var c = new string[Math.Max(1, sizes.Count)];
+            if (sizes.Count == 0) { c[0] = "?"; return c; }
+            for (int i = 0; i < sizes.Count; i++) c[i] = sizes[i] + (i == pendingSize ? ApplyHint : "");
+            return c;
         }
 
-        private static string SizeChoicesText() { return string.Join(", ", SizeChoices()); }
+        private static string[] ModeChoices()
+        {
+            return new[] { "Fullscreen" + (pendingMode == 0 ? ApplyHint : ""), "Windowed" + (pendingMode == 1 ? ApplyHint : "") };
+        }
+
+        private static string[] Plain(string[] choices)
+        {
+            for (int i = 0; i < choices.Length; i++) choices[i] = choices[i].Replace(ApplyHint, "");
+            return choices;
+        }
+
+        private static bool IsCurrentSize(int i)
+        {
+            Platform.Size now = Platform.Current();
+            return sizes[i].W == now.W && sizes[i].H == now.H;
+        }
+
+        private static int CurrentSizeIndex()
+        {
+            for (int i = 0; i < sizes.Count; i++) if (IsCurrentSize(i)) return i;
+            return 0;
+        }
+
+        // Back on today's value means nothing is picked any more.
+        private static void Tidy()
+        {
+            if (pendingMode == (Platform.Fullscreen() ? 0 : 1)) pendingMode = -1;
+            if (pendingSize >= 0 && pendingSize < sizes.Count && IsCurrentSize(pendingSize)) pendingSize = -1;
+            SetChoices(ModeLabel, ModeChoices());
+            SetChoices(ResolutionLabel, SizeChoices());
+        }
 
         private static int GetMode()
         {
@@ -194,63 +344,19 @@ namespace DisplayHaacks
         private static void SetMode(int v)
         {
             pendingMode = v;
-            applyAt = Platform.Now() + ApplyDelay;
+            Tidy();
         }
 
         private static int GetSize()
         {
             if (pendingSize >= 0 && pendingSize < sizes.Count) return pendingSize;
-            Platform.Size now = Platform.Current();
-            for (int i = 0; i < sizes.Count; i++) if (sizes[i].W == now.W && sizes[i].H == now.H) return i;
-            return 0;
+            return CurrentSizeIndex();
         }
 
         private static void SetSize(int v)
         {
             pendingSize = v;
-            applyAt = Platform.Now() + ApplyDelay;
-        }
-
-        // Called every frame by the mod.
-        public static void Tick()
-        {
-            float now = applyAt > 0 || settleUntil > 0 ? Platform.Now() : 0;
-            if (applyAt > 0 && now >= applyAt)
-            {
-                applyAt = -1;
-                Platform.Size size = pendingSize >= 0 && pendingSize < sizes.Count ? sizes[pendingSize] : Platform.Current();
-                bool full = pendingMode >= 0 ? pendingMode == 0 : Platform.Fullscreen();
-                Log("display: " + Platform.Current() + (Platform.Fullscreen() ? " fullscreen" : " windowed") + " -> " + size + (full ? " fullscreen" : " windowed"));
-                try
-                {
-                    Platform.SetResolution(size.W, size.H, full);
-                }
-                catch (Exception e)
-                {
-                    MelonLogger.Warning("Unity refused the display change: " + e.Message);
-                }
-                // Unity changes the window during the next frames; keep showing the choice until it has.
-                settleUntil = now + 2f;
-            }
-            if (settleUntil > 0 && applyAt < 0)
-            {
-                bool done = true;
-                if (pendingSize >= 0 && pendingSize < sizes.Count)
-                {
-                    Platform.Size cur = Platform.Current();
-                    done = cur.W == sizes[pendingSize].W && cur.H == sizes[pendingSize].H;
-                }
-                if (pendingMode >= 0) done = done && Platform.Fullscreen() == (pendingMode == 0);
-                if (done || now > settleUntil)
-                {
-                    if (!done) Log("display is now " + Platform.Current() + (Platform.Fullscreen() ? " fullscreen" : " windowed") + " (not exactly what was asked; Unity or Windows picked the nearest)");
-                    else Log("display is now " + Platform.Current() + (Platform.Fullscreen() ? " fullscreen" : " windowed"));
-                    pendingSize = pendingMode = -1;
-                    settleUntil = -1;
-                    RefreshSizes();
-                    SetChoices(ResolutionLabel, SizeChoices());
-                }
-            }
+            Tidy();
         }
 
         // ---- Monitor (next start) ----
@@ -281,6 +387,12 @@ namespace DisplayHaacks
 
         // ---- Unity Launcher (next start) ----
 
+        private static void LogOwner()
+        {
+            if (launcherOwner != null) Log("Mod Haacks has \"" + launcherOwner + "\" switched on for DQ8MR_Data/globalgamemanagers, so that mod decides the Unity Launcher; the row shows it and doesn't change the file");
+            else Log("no Mod Haacks mod is switched on for DQ8MR_Data/globalgamemanagers; the Unity Launcher row can change it");
+        }
+
         private static string[] LauncherChoices()
         {
             if (launcherOwner != null) return new[] { "Set by Mod Haacks" };
@@ -297,9 +409,11 @@ namespace DisplayHaacks
 
         private static void SetLauncher(int v)
         {
+            launcherOwner = LauncherFile.PlacedByModHaacks(gameDir);
             if (launcherOwner != null || !launcherReadable)
             {
-                Log("Unity Launcher row: " + (launcherOwner != null ? "\"" + launcherOwner + "\" (placed by Mod Haacks) decides it; switch that mod off in Mod Haacks to use this row" : "the setting couldn't be read, so it isn't changed"));
+                Log("Unity Launcher row: " + (launcherOwner != null ? "\"" + launcherOwner + "\" (switched on in Mod Haacks) decides it; switch that mod off in Mod Haacks to use this row" : "the setting couldn't be read, so it isn't changed"));
+                SetChoices(LauncherLabel, LauncherChoices());
                 return;
             }
             bool hidden = v == 1;
@@ -325,6 +439,8 @@ namespace DisplayHaacks
 
         public static void OnQuit()
         {
+            // Quitting with the Keep pop-up open: the display Unity saves must be the one the player last kept.
+            KeepPopup.CloseAsRevert("game closing");
             if (launcherWaiting) TryLauncher("at exit");
         }
     }
