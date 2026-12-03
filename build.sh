@@ -8,11 +8,11 @@ managed=${1:?game Managed directory}
 melon=${2:?MelonLoader directory}
 out=${3:-out}
 here=$(cd "$(dirname "$0")" && pwd)
-version=$(grep -o 'Version = "[^"]*"' "$here/src/VideoHaacksMod.cs" | cut -d'"' -f2)
+version=$(grep -o 'Version = "[^"]*"' "$here/src/DisplayHaacksMod.cs" | cut -d'"' -f2)
 mkdir -p "$out"
-mcs -target:library -nostdlib -noconfig -nowarn:1701,1702 -out:"$out/VideoHaacks-ver$version.dll" \
+mcs -target:library -nostdlib -noconfig -nowarn:1701,1702 -out:"$out/DisplayHaacks-ver$version.dll" \
   -r:"$managed/mscorlib.dll" -r:"$managed/System.dll" -r:"$managed/System.Core.dll" \
   -r:"$managed/UnityEngine.dll" -r:"$managed/UnityEngine.CoreModule.dll" \
   -r:"$melon/MelonLoader.dll" -r:"$melon/0Harmony.dll" \
   "$here"/src/*.cs "$here"/src/Engine/*.cs
-echo "built $out/VideoHaacks-ver$version.dll (goes in Mods)"
+echo "built $out/DisplayHaacks-ver$version.dll (goes in Mods)"

@@ -1,8 +1,8 @@
-# Video Haacks
+# Display Haacks
 
 **Resolution, window mode and monitor choices inside Dragon Quest VIII: Masterpiece Reborn's own Settings > Video page (PC).**
 
-Unity shows a launcher window (the "Unity Launcher") before the game starts. That window is the only place to pick a resolution, windowed or fullscreen, and a monitor. Many players hide the launcher with a mod, and then they can't change those settings anymore. Video Haacks moves the choices into the game's Video page, next to VSync and the other display settings, and adds a row that hides or shows the launcher itself.
+Unity shows a launcher window (the "Unity Launcher") before the game starts. That window is the only place to pick a resolution, windowed or fullscreen, and a monitor. Many players hide the launcher with a mod, and then they can't change those settings anymore. Display Haacks moves the choices into the game's Video page, next to VSync and the other display settings, and adds a row that hides or shows the launcher itself.
 
 > **How this is made:** John (cloudhaacker) has the ideas, designs and tests everything. Claude, an AI by Anthropic, writes the code. Nothing here is presented as hand-written by John.
 
@@ -24,13 +24,13 @@ Settings > Video, above VSync:
 
 ## The Unity Launcher row, and credit to TimsRetroSessions
 
-The values for hiding the launcher come from **TimsRetroSessions' "Disable Unity Launcher" mod**. He worked out which two settings in `DQ8MR_Data/globalgamemanagers` to change: the launcher becomes "hidden unless a key is held at start", and the window becomes resizable by dragging its edges. Thank you, Tim.
+The values for hiding the launcher come from **TimsRetroSessions' ["Disable Unity Launcher" mod](https://www.nexusmods.com/dragonquestviii/mods/7)**. He worked out which two settings in `DQ8MR_Data/globalgamemanagers` to change: the launcher becomes "hidden unless a key is held at start", and the window becomes resizable by dragging its edges. Thank you, Tim.
 
-Video Haacks uses the same two values, with one difference in how they get there. His mod is a complete replacement `globalgamemanagers` file. That file also holds other things the Masterpiece Reborn port updates (for example its list of shaders), so a replacement made from a different port build carries that build's content along. The copy tested here came from a different build than the current port (its shader list has 4,272 entries; the current port has 4,269). Video Haacks changes only those two values in **your own** copy of the file and leaves everything else as the port made it.
+Display Haacks uses the same two values, with one difference in how they get there. His mod is a complete replacement `globalgamemanagers` file. That file also holds other things the Masterpiece Reborn port updates (for example its list of shaders), so a replacement made from a different port build carries that build's content along. The copy tested here came from a different build than the current port (its shader list has 4,272 entries; the current port has 4,269). Display Haacks changes only those two values in **your own** copy of the file and leaves everything else as the port made it.
 
 How it does that safely:
 - It checks the file is laid out the way Unity 2017.4 writes it, and changes nothing if not.
-- It keeps a copy of the file from before each change in `UserData/VideoHaacks/globalgamemanagers.before-change`.
+- It keeps a copy of the file from before each change in `UserData/DisplayHaacks/globalgamemanagers.before-change`.
 - It writes a temporary copy first, checks it, then puts it in place and checks it again.
 - If Mod Haacks has placed another mod's copy of the file (for example Disable Unity Launcher), the row says "Set by Mod Haacks" and leaves the file alone. Switch that mod off in Mod Haacks to use the row instead.
 
@@ -43,7 +43,7 @@ If the launcher is hidden and you want it once, Unity is meant to show it when a
 
 ## Install
 
-1. Put `VideoHaacks-verX.Y.Z.dll` in the game's `Mods` folder.
+1. Put `DisplayHaacks-verX.Y.Z.dll` in the game's `Mods` folder.
 2. If you use Mod Haacks with TimsRetroSessions' Disable Unity Launcher, you can keep it or switch it off and use the Unity Launcher row instead. Both work; only one decides at a time.
 
 To remove: set the Unity Launcher row to Shown first if you want the launcher back, then delete the DLL.
@@ -67,7 +67,7 @@ Needs `mcs` and `mono`. `MANAGED_DIR` is the game's `DQ8MR_Data/Managed`; `MELON
 
 ## Related
 
-- [Mod Haacks](https://github.com/cloudhaacker/DQ8MR-Mod-Haacks-Menu): one in-game place to switch DQ8MR mods on and off. Video Haacks can be switched off there.
+- [Mod Haacks](https://github.com/cloudhaacker/DQ8MR-Mod-Haacks-Menu): one in-game place to switch DQ8MR mods on and off. Display Haacks can be switched off there.
 
 ## License
 

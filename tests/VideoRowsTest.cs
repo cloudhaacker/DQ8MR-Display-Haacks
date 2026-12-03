@@ -1,5 +1,5 @@
 // Offline check of the Video page rows against the game's real Assembly-CSharp, with a stand-in screen.
-// Usage: mono VideoRowsTest.exe MANAGED_DIR MELONLOADER_DIR out/VideoHaacks-verX.dll ORIGINAL_GLOBALGAMEMANAGERS
+// Usage: mono VideoRowsTest.exe MANAGED_DIR MELONLOADER_DIR out/DisplayHaacks-verX.dll ORIGINAL_GLOBALGAMEMANAGERS
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -37,13 +37,13 @@ class VideoRowsTest
         var mod = Assembly.LoadFrom(a[2]);
 
         // A game folder holding a copy of the real globalgamemanagers.
-        string dir = Path.Combine(Path.GetTempPath(), "vh-game-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(Path.GetTempPath(), "dh-game-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(dir, "DQ8MR_Data"));
         string ggm = Path.Combine(Path.Combine(dir, "DQ8MR_Data"), "globalgamemanagers");
         File.Copy(a[3], ggm);
 
         // Stand-in screen: 1280x720 windowed, a monitor offering three sizes (with a repeat), two monitors.
-        var plat = mod.GetType("VideoHaacks.Platform");
+        var plat = mod.GetType("DisplayHaacks.Platform");
         var sizeT = plat.GetNestedType("Size", All);
         Func<int, int, object> size = (w, h) => Activator.CreateInstance(sizeT, w, h);
         object current = size(1280, 720);
@@ -63,7 +63,7 @@ class VideoRowsTest
         Set(plat, "SetPref", (Action<string, int>)((k, v) => prefs[k] = v));
         Set(plat, "Now", (Func<float>)(() => clock));
 
-        var rows = mod.GetType("VideoHaacks.VideoRows");
+        var rows = mod.GetType("DisplayHaacks.VideoRows");
         rows.GetField("Log", All).SetValue(null, (Action<string>)(msg => Console.WriteLine("    | " + msg)));
         var harmonyAsm = Assembly.LoadFrom(Path.Combine(melon, "0Harmony.dll"));
         var harmony = Activator.CreateInstance(harmonyAsm.GetType("HarmonyLib.Harmony"), "test");
@@ -131,22 +131,22 @@ class VideoRowsTest
         Check(Value(optT, Row(optAll, optT, "Monitor")) == "2 (next start)", "Monitor row says 2 (next start)");
 
         // Unity Launcher: hide, file changed in place with a backup; show again restores it byte for byte.
-        var lsT = mod.GetType("VideoHaacks.Engine.LauncherSetting");
+        var lsT = mod.GetType("DisplayHaacks.Engine.LauncherSetting");
         Invoke(change, s, index["Unity Launcher"], 1);
         object st = lsT.GetMethod("Read").Invoke(null, new object[] { File.ReadAllBytes(ggm) });
         Check((int)lsT.GetProperty("Dialog").GetValue(st, null) == 2 && (bool)lsT.GetProperty("Resizable").GetValue(st, null), "Launcher hidden in the game folder's file");
         Check(Value(optT, Row(optAll, optT, "Unity Launcher")) == "Hidden (next start)", "row says Hidden (next start)");
-        string backup = Path.Combine(Path.Combine(Path.Combine(dir, "UserData"), "VideoHaacks"), "globalgamemanagers.before-change");
+        string backup = Path.Combine(Path.Combine(Path.Combine(dir, "UserData"), "DisplayHaacks"), "globalgamemanagers.before-change");
         Check(File.Exists(backup) && Same(File.ReadAllBytes(backup), File.ReadAllBytes(a[3])), "backup of the file from before the change kept");
         Invoke(change, s, index["Unity Launcher"], 1);
         Check(Same(File.ReadAllBytes(ggm), File.ReadAllBytes(a[3])), "shown again: file identical to the original");
         Check(Value(optT, Row(optAll, optT, "Unity Launcher")) == "Shown", "row says Shown");
-        Check(!File.Exists(ggm + ".vhtmp"), "no temporary file left");
+        Check(!File.Exists(ggm + ".dhtmp"), "no temporary file left");
 
         // Mod Haacks owns the file: the engine reports it and refuses to write.
         Directory.CreateDirectory(Path.Combine(dir, "ModHaacks"));
         File.WriteAllText(Path.Combine(Path.Combine(dir, "ModHaacks"), "state.txt"), "want\tDisable Unity Launcher\ton\nplaced\tDisable Unity Launcher\tDQ8MR_Data/globalgamemanagers\tabc\n");
-        var lf = mod.GetType("VideoHaacks.Engine.LauncherFile");
+        var lf = mod.GetType("DisplayHaacks.Engine.LauncherFile");
         Check((string)lf.GetMethod("PlacedByModHaacks").Invoke(null, new object[] { dir }) == "Disable Unity Launcher", "sees Mod Haacks' Disable Unity Launcher in state.txt");
         bool refused = false;
         try { lf.GetMethod("Apply").Invoke(null, new object[] { dir, true }); } catch (TargetInvocationException e) { refused = true; Console.WriteLine("    | refused: " + e.InnerException.Message); }

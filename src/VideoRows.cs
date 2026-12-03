@@ -3,18 +3,18 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using MelonLoader;
-using VideoHaacks.Engine;
+using DisplayHaacks.Engine;
 
-namespace VideoHaacks
+namespace DisplayHaacks
 {
-    // The rows Video Haacks adds to the game's Settings > Video page, above VSync:
+    // The rows Display Haacks adds to the game's Settings > Video page, above VSync:
     //   Display mode    Fullscreen / Windowed                  applies about a second after the last press
     //   Resolution      the sizes the monitor offers           applies about a second after the last press
     //   Monitor         1, 2, ... (only with 2+ monitors)      applies next start
     //   Unity Launcher  Shown / Hidden                         applies next start
     //
     // How: the Masterpiece Reborn toolkit keeps a list of option rows (ModOptions.All; its own VSync, Anti-aliasing,
-    // Run in background... rows are in it). Each row has a label, its choices, and Get/Set. Video Haacks adds its rows
+    // Run in background... rows are in it). Each row has a label, its choices, and Get/Set. Display Haacks adds its rows
     // to that same list, so they look, move and click exactly like the game's own. The toolkit picks a row's page from
     // its label (SettingsScreen.VideoOrder); a small Harmony postfix there says "Video page, first group" for our labels.
     //

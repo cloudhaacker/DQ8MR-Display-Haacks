@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 
-namespace VideoHaacks
+namespace DisplayHaacks
 {
     // The game's types live in Assembly-CSharp, which the mod does not reference at run time.
     // Reaching them by name keeps the mod loading even if a game or toolkit update moves something;

@@ -2,7 +2,7 @@
 // Usage: mono LauncherTests.exe ORIGINAL_GLOBALGAMEMANAGERS [TIMS_GLOBALGAMEMANAGERS]
 using System;
 using System.IO;
-using VideoHaacks.Engine;
+using DisplayHaacks.Engine;
 
 class LauncherTests
 {

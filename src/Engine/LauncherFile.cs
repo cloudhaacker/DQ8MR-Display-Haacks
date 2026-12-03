@@ -1,12 +1,12 @@
 using System;
 using System.IO;
 
-namespace VideoHaacks.Engine
+namespace DisplayHaacks.Engine
 {
     // Changes the Unity Launcher setting in the player's own DQ8MR_Data/globalgamemanagers, safely:
     //  - leaves the file alone if Mod Haacks has placed another mod's copy there (for example TimsRetroSessions'
     //    "Disable Unity Launcher"), so the two never fight over one file;
-    //  - keeps a copy of the file as it was just before each change in UserData/VideoHaacks;
+    //  - keeps a copy of the file as it was just before each change in UserData/DisplayHaacks;
     //  - writes a temporary copy first, checks it, then copies it over the real file and checks that too.
     public static class LauncherFile
     {
@@ -20,7 +20,7 @@ namespace VideoHaacks.Engine
 
         public static string BackupDir(string gameDir)
         {
-            return Path.Combine(Path.Combine(gameDir, "UserData"), "VideoHaacks");
+            return Path.Combine(Path.Combine(gameDir, "UserData"), "DisplayHaacks");
         }
 
         // The mod Mod Haacks has placed at DQ8MR_Data/globalgamemanagers, or null. Read from ModHaacks/state.txt,
@@ -74,7 +74,7 @@ namespace VideoHaacks.Engine
             if (!Same(File.ReadAllBytes(backup), now)) throw new Exception("backup check failed: " + backup);
             Log("kept a copy of " + path + " (as it was before this change) at " + backup);
 
-            string tmp = path + ".vhtmp";
+            string tmp = path + ".dhtmp";
             File.WriteAllBytes(tmp, wanted);
             try
             {

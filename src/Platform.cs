@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-namespace VideoHaacks
+namespace DisplayHaacks
 {
-    // Everything Video Haacks asks Unity about the screen, in one place. Each piece is a swappable delegate so the
+    // Everything Display Haacks asks Unity about the screen, in one place. Each piece is a swappable delegate so the
     // offline tests (which run without Unity's engine) can stand in for the real screen.
     internal static class Platform
     {

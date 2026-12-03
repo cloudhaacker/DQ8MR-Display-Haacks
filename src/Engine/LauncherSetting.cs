@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace VideoHaacks.Engine
+namespace DisplayHaacks.Engine
 {
     // Reads and changes the two Unity settings that decide whether the "Unity Launcher" (the resolution dialog that
     // opens before the game) appears: PlayerSettings.displayResolutionDialog and PlayerSettings.resizableWindow, kept in
