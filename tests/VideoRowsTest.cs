@@ -58,6 +58,7 @@ class VideoRowsTest
             return list;
         }));
         Set(plat, "SetResolution", (Action<int, int, bool>)((w, h, f) => { lastSet = w + "x" + h + (f ? " full" : " window"); current = size(w, h); full = f; }));
+        Set(plat, "ScreenSize", Make(plat, "ScreenSize", () => size(2560, 1440)));
         Set(plat, "MonitorCount", (Func<int>)(() => 2));
         Set(plat, "GetPref", (Func<string, int, int>)((k, d) => prefs.ContainsKey(k) ? prefs[k] : d));
         Set(plat, "SetPref", (Action<string, int>)((k, v) => prefs[k] = v));
@@ -159,32 +160,41 @@ class VideoRowsTest
         popup.GetMethod("Close", All).Invoke(null, new object[] { true, "test" });
         clock = 100f; Invoke(tick, null);
         Check(!open() && lastSet == "2560x1440 full", "Keep: stays 2560x1440 fullscreen");
-        // Fullscreen -> fullscreen at another size goes through windowed first (black screen in John's tests).
+        // Fullscreen offers only the screen size; windowed offers every size again.
+        Check(Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440 (screen size)", "fullscreen: Resolution shows 2560 x 1440 (screen size)");
+        Invoke(change, s, index["Resolution"], 1);
+        Check(Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440 (screen size)", "fullscreen: left/right has nowhere else to go");
+        Invoke(change, s, index["Display mode"], 1);
+        Check(Value(optT, Row(optAll, optT, "Display mode")) == "Windowed (Confirm to apply)" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "picking Windowed brings the full size list back");
         Invoke(change, s, index["Resolution"], -1);
+        Check(Value(optT, Row(optAll, optT, "Resolution")) == "1920 x 1080 (Confirm to apply)", "windowed: smaller sizes pickable");
+        Invoke(change, s, index["Display mode"], 1);
+        Check(Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440 (screen size)" && Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen", "back to Fullscreen: screen size, nothing to apply");
+        // A game that starts fullscreen at a smaller size (saved from before): Confirm switches it to the screen size.
+        current = size(640, 480);
+        Invoke(settings.GetMethod("SetPage", All), s, Enum.ToObject(pageT, 1));
+        Invoke(change, s, index["Resolution"], 1);
+        Check(Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440 (screen size) (Confirm to apply)", "fullscreen 640x480 at start: screen size offered to apply");
         Invoke(activate, s, index["Resolution"]);
-        Check(lastSet == "1920x1080 window", "fullscreen 2560 -> fullscreen 1920: windowed 1920x1080 first (" + lastSet + ")");
+        Check(lastSet == "2560x1440 window", "640 fullscreen -> 2560 fullscreen: windowed 2560 first (" + lastSet + ")");
         clock = 100.4f; Invoke(tick, null);
-        Check(lastSet == "1920x1080 full", "then fullscreen 1920x1080 (" + lastSet + ")");
-        clock = 100.7f; Invoke(tick, null);
-        clock = 116f; Invoke(tick, null);
-        Check(!open() && lastSet == "2560x1440 window", "no answer: going back to fullscreen 2560 starts with windowed 2560 (" + lastSet + ")");
-        clock = 116.4f; Invoke(tick, null);
-        Check(lastSet == "2560x1440 full", "and ends fullscreen 2560x1440 (" + lastSet + ")");
-        clock = 117f; Invoke(tick, null);
+        Check(lastSet == "2560x1440 full", "then fullscreen 2560x1440 (" + lastSet + ")");
+        popup.GetMethod("Close", All).Invoke(null, new object[] { true, "test" });
+        clock = 101f; Invoke(tick, null);
         Check((bool)blockAdd.Invoke(null, new[] { rowsClicks }), "pop-up closed: rows register again");
-        Check(Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "rows show the kept display");
+        Check(Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440 (screen size)", "rows show the kept display");
 
         // Confirm with nothing picked does nothing; a pick left behind on leaving the page is dropped.
         lastSet = "";
         Invoke(activate, s, index["Resolution"]);
         Check(lastSet == "" && !open(), "Confirm with nothing picked: no change, no pop-up");
-        Invoke(change, s, index["Resolution"], -1);
+        Invoke(change, s, index["Display mode"], 1);
         Invoke(settings.GetMethod("SetPage", All), s, Enum.ToObject(pageT, 0));
         Invoke(settings.GetMethod("SetPage", All), s, Enum.ToObject(pageT, 1));
-        Check(lastSet == "" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "leaving the page drops the unapplied pick");
+        Check(lastSet == "" && Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen", "leaving the page drops the unapplied pick");
 
         // Quitting with Keep open goes back, so Unity saves the display the player last kept.
-        Invoke(change, s, index["Resolution"], -1);
+        Invoke(change, s, index["Display mode"], 1);
         Invoke(activate, s, index["Resolution"]);
         Check(open(), "Keep open before quitting");
         rows.GetMethod("OnQuit", All).Invoke(null, null);

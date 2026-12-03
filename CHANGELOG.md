@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 (2026-12-03)
+- John's test of 0.2.3: still black. Across all his logs, after a smaller fullscreen size had been used, the next two tries at 2560 x 1440 fullscreen went black whichever way, and the third worked; Windows reported the same window state for black and working tries.
+- Decided with John: Fullscreen always uses the screen's own size. In Fullscreen, Resolution shows "2560 x 1440 (screen size)"; picking Windowed brings back every size. A windowed size picked on the page is remembered while Display mode is flipped back and forth.
+- A game that starts fullscreen at a smaller size (saved from before) shows the screen size, and Confirm on it switches there.
+
 ## 0.2.3 (2026-12-03)
 - John's test of 0.2.2: rows behind the pop-up stay dark under the mouse. Still black: 640 x 480 fullscreen -> 2560 x 1440 fullscreen. Across his logs every black screen came from fullscreen -> fullscreen at a bigger size (also 1600 x 900 -> 2560 x 1440), and every windowed -> 2560 x 1440 fullscreen worked.
 - A fullscreen -> fullscreen size change now goes to windowed at the new size first, then fullscreen 0.3 s later. Going back after the Keep pop-up takes the same path.

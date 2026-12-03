@@ -13,7 +13,7 @@ Settings > Video, above VSync:
 | Row | Choices | When it applies |
 |---|---|---|
 | Display mode | Fullscreen, Windowed | Pick with left/right, press Confirm to apply, then Keep |
-| Resolution | The sizes your monitor offers | Pick with left/right, press Confirm to apply, then Keep |
+| Resolution | Windowed: the sizes your monitor offers. Fullscreen: your screen's own size | Pick with left/right, press Confirm to apply, then Keep |
 | Monitor | 1, 2, ... (only shown with two or more monitors) | Next start |
 | Unity Launcher | Shown, Hidden | Next start |
 
@@ -21,8 +21,7 @@ Settings > Video, above VSync:
 - After applying, a **Keep this display?** pop-up appears, with the cursor on Go back. Choose Keep to stay. Go back, Back, or **no answer within 15 seconds** returns to the display you had. So if a change ever leaves the screen black or unreadable, just wait: it comes back by itself.
 - Leaving the Video page without pressing Confirm drops the pick.
 - Unity remembers the display mode and resolution by itself, so the next start uses them, with or without the launcher.
-- Changing size while staying fullscreen briefly passes through a window. Without that, going from a small fullscreen size back to the screen's own size left the screen black.
-- "Fullscreen" here is the game's own fullscreen. In this Unity version (2017.4) that is a borderless window covering the screen.
+- **Fullscreen always uses your screen's own size.** In this game, fullscreen is a borderless window covering the screen (Unity 2017.4's "fullscreen window"), so a smaller fullscreen size only stretched a smaller, blurrier picture over it. And after one had been used, going back to the screen's own size went black on the next tries. Smaller sizes are in Windowed, where they give a smaller window.
 - **Under Wine** (for example DroidDeck on the AYN Thor), DroidDeck decides the window size, so only the Unity Launcher row appears there.
 
 ## The Unity Launcher row, and credit to TimsRetroSessions
@@ -59,9 +58,10 @@ To remove: set the Unity Launcher row to Shown first if you want the launcher ba
 | 0.2.0 | Pick, Confirm, then "Keep this display?" with automatic go-back after 15 s; launcher row also sees a switched-on (not yet placed) Mod Haacks launcher mod | John's test 2026-12-03: pop-up, Keep, Go back, Back and the countdown all work; launcher returns with Shift or Ctrl. Still: smaller windowed sizes stayed screen-sized (game drawn small, bottom-left), and fullscreen at 2560 x 1440 went black after a split second |
 | 0.2.1 | Window un-maximized before each change, windowed size checked and corrected, window state logged; pop-up cursor starts on Go back and ignores presses for half a second | John's test 2026-12-03: all windowed sizes right, fullscreen at 2560 x 1440 no longer black. Left: rows behind the pop-up light up under the mouse |
 | 0.2.2 | Rows behind the Keep pop-up no longer light up under the mouse | John's test 2026-12-03: fixed. Left: 640 x 480 fullscreen -> 2560 x 1440 fullscreen went black |
-| 0.2.3 | Fullscreen to fullscreen at another size goes through windowed for a moment | Tested offline; awaiting John's test |
+| 0.2.3 | Fullscreen to fullscreen at another size goes through windowed for a moment | John's test 2026-12-03: still black. Every log: after a smaller fullscreen size, the next two tries at the screen's size go black, the third works |
+| 0.3.0 | Fullscreen always at the screen's own size; smaller sizes only in Windowed (John's decision) | Tested offline; awaiting John's test |
 
-Still to try in the game: fullscreen at a small size back to fullscreen at the screen's own size, and the Monitor row with two monitors.
+Still to try in the game: switching between Fullscreen and Windowed sizes on 0.3.0, and the Monitor row with two monitors.
 
 ## Building
 

@@ -28,6 +28,15 @@ namespace DisplayHaacks
             list.Add(new Size(desk.width, desk.height));
             return list;
         };
+        // The screen's own size (fullscreen always uses it). From Windows' monitor info; else the largest size offered.
+        public static Func<Size> ScreenSize = delegate
+        {
+            int w, h;
+            if (GameWindow.MonitorSize(out w, out h)) return new Size(w, h);
+            Size best = Current();
+            foreach (Size s in Offered()) if ((long)s.W * s.H > (long)best.W * best.H) best = s;
+            return best;
+        };
         public static Action<int, int, bool> SetResolution = delegate (int w, int h, bool full) { Screen.SetResolution(w, h, full); };
         public static Func<int> MonitorCount = delegate { return Display.displays.Length; };
         public static Func<string, int, int> GetPref = delegate (string k, int d) { return PlayerPrefs.GetInt(k, d); };

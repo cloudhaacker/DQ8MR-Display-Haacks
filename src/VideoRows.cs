@@ -9,7 +9,7 @@ namespace DisplayHaacks
 {
     // The rows Display Haacks adds to the game's Settings > Video page, above VSync:
     //   Display mode    Fullscreen / Windowed                  left/right picks, Confirm applies, then "Keep?"
-    //   Resolution      the sizes the monitor offers           left/right picks, Confirm applies, then "Keep?"
+    //   Resolution      windowed: the sizes the monitor offers; fullscreen: the screen's own size only
     //   Monitor         1, 2, ... (only with 2+ monitors)      applies next start
     //   Unity Launcher  Shown / Hidden                         applies next start
     //
@@ -97,7 +97,14 @@ namespace DisplayHaacks
                 RefreshSizes();
                 Add(add, ModeLabel, ModeChoices(), GetMode, SetMode, 1);
                 Add(add, ResolutionLabel, SizeChoices(), GetSize, SetSize, 2);
-                Log("display now " + Describe(Platform.Current(), Platform.Fullscreen()) + ", monitor offers " + string.Join(", ", Plain(SizeChoices())));
+                Platform.Size screen;
+                try { screen = Platform.ScreenSize(); } catch (Exception) { screen = Platform.Current(); }
+                var offered = new List<string>();
+                try { foreach (Platform.Size o in Platform.Offered()) if (!offered.Contains(o.ToString())) offered.Add(o.ToString()); } catch (Exception) { }
+                Log("display now " + Describe(Platform.Current(), Platform.Fullscreen()) + ", screen size " + screen + " (fullscreen always uses it), windowed sizes offered: " + string.Join(", ", offered.ToArray()));
+                Platform.Size cur = Platform.Current();
+                if (Platform.Fullscreen() && (cur.W != screen.W || cur.H != screen.H))
+                    Log("the game started fullscreen at " + cur + ", not the screen size; Resolution shows " + screen + " and Confirm on it switches to that");
                 monitors = SafeMonitorCount();
                 bootMonitor = Clamp(Platform.GetPref(MonitorPref, 0), monitors);
                 if (monitors > 1)
@@ -185,6 +192,8 @@ namespace DisplayHaacks
             {
                 if (pendingSize >= 0 || pendingMode >= 0) Log("left the Video page without pressing Confirm; display choice not applied");
                 pendingSize = pendingMode = -1;
+                windowedPick = new Platform.Size(0, 0);
+                RefreshSizes();
                 if (Convert.ToInt32(__args[0]) != VideoPage) return;
                 if (labels.Contains(ResolutionLabel)) RefreshRows();
                 string owner = LauncherFile.PlacedByModHaacks(gameDir);
@@ -211,9 +220,14 @@ namespace DisplayHaacks
             if (pendingSize < 0 && pendingMode < 0) return false; // nothing picked: Confirm does nothing here
             Platform.Size from = Platform.Current();
             bool fromFull = Platform.Fullscreen();
-            Platform.Size to = pendingSize >= 0 && pendingSize < sizes.Count ? sizes[pendingSize] : from;
             bool toFull = pendingMode >= 0 ? pendingMode == 0 : fromFull;
+            Platform.Size to = pendingSize >= 0 && pendingSize < sizes.Count ? sizes[pendingSize] : from;
+            if (toFull)
+            {
+                try { to = Platform.ScreenSize(); } catch (Exception) { }
+            }
             pendingSize = pendingMode = -1;
+            windowedPick = new Platform.Size(0, 0);
             if (to.W == from.W && to.H == from.H && toFull == fromFull)
             {
                 RefreshRows();
@@ -348,8 +362,21 @@ namespace DisplayHaacks
             SetChoices(ModeLabel, ModeChoices());
         }
 
+        // Fullscreen always uses the screen's own size (John, 2026-12-03). In this game "fullscreen" is a borderless
+        // window covering the screen, so a smaller fullscreen size only stretched a smaller picture over it, and after
+        // one had been used, going back to the screen's size went black twice before working (all his logs). Smaller
+        // sizes stay available in Windowed, where they give a smaller window.
+        private static bool EffectiveFull() { return pendingMode >= 0 ? pendingMode == 0 : Platform.Fullscreen(); }
+
         private static void RefreshSizes()
         {
+            if (EffectiveFull())
+            {
+                Platform.Size screen;
+                try { screen = Platform.ScreenSize(); } catch (Exception) { screen = Platform.Current(); }
+                sizes = new List<Platform.Size> { screen };
+                return;
+            }
             var list = new List<Platform.Size>();
             List<Platform.Size> offered;
             try { offered = Platform.Offered(); } catch (Exception) { offered = new List<Platform.Size>(); }
@@ -370,7 +397,8 @@ namespace DisplayHaacks
         {
             var c = new string[Math.Max(1, sizes.Count)];
             if (sizes.Count == 0) { c[0] = "?"; return c; }
-            for (int i = 0; i < sizes.Count; i++) c[i] = sizes[i] + (i == pendingSize ? ApplyHint : "");
+            string tag = EffectiveFull() ? " (screen size)" : "";
+            for (int i = 0; i < sizes.Count; i++) c[i] = sizes[i] + tag + (i == pendingSize ? ApplyHint : "");
             return c;
         }
 
@@ -412,9 +440,21 @@ namespace DisplayHaacks
             return Platform.Fullscreen() ? 0 : 1;
         }
 
+        // Switching the mode swaps the size list: fullscreen offers only the screen size (picked at once if the game
+        // isn't at it), windowed offers every size, starting from today's.
+        // The windowed size the player picked, kept while they flip Display mode back and forth on the page.
+        private static Platform.Size windowedPick;
+
         private static void SetMode(int v)
         {
-            pendingMode = v;
+            pendingMode = v == (Platform.Fullscreen() ? 0 : 1) ? -1 : v;
+            RefreshSizes();
+            if (EffectiveFull()) pendingSize = IsCurrentSize(0) ? -1 : 0;
+            else
+            {
+                pendingSize = -1;
+                for (int i = 0; i < sizes.Count; i++) if (sizes[i].W == windowedPick.W && sizes[i].H == windowedPick.H) pendingSize = i;
+            }
             Tidy();
         }
 
@@ -427,6 +467,7 @@ namespace DisplayHaacks
         private static void SetSize(int v)
         {
             pendingSize = v;
+            if (!EffectiveFull() && v >= 0 && v < sizes.Count) windowedPick = sizes[v];
             Tidy();
         }
 

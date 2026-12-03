@@ -92,6 +92,20 @@ namespace DisplayHaacks
             }
         }
 
+        // The size of the monitor the game window is on, in real pixels (the game is DPI-aware: John's log shows
+        // 2560x1440 at DPI 144). False if Windows doesn't say.
+        public static bool MonitorSize(out int w, out int h)
+        {
+            w = h = 0;
+            IntPtr win = Find();
+            if (win == IntPtr.Zero) return false;
+            MONITORINFO mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) };
+            if (!GetMonitorInfo(MonitorFromWindow(win, MONITOR_DEFAULTTONEAREST), ref mi)) return false;
+            w = mi.rcMonitor.Right - mi.rcMonitor.Left;
+            h = mi.rcMonitor.Bottom - mi.rcMonitor.Top;
+            return w > 0 && h > 0;
+        }
+
         // A maximized window ignores size changes; restore it first. Returns true if it was maximized.
         public static bool Unmaximize()
         {
