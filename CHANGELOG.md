@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 (2026-12-03)
+- John's test of 0.2.2: rows behind the pop-up stay dark under the mouse. Still black: 640 x 480 fullscreen -> 2560 x 1440 fullscreen. Across his logs every black screen came from fullscreen -> fullscreen at a bigger size (also 1600 x 900 -> 2560 x 1440), and every windowed -> 2560 x 1440 fullscreen worked.
+- A fullscreen -> fullscreen size change now goes to windowed at the new size first, then fullscreen 0.3 s later. Going back after the Keep pop-up takes the same path.
+
 ## 0.2.2 (2026-12-03)
 - John's test of 0.2.1: every windowed size now gets the right window, and going back to 2560 x 1440 fullscreen works (no black screen), from windowed and from 1600 x 900.
 - Rows behind the Keep pop-up no longer light up when the mouse moves over them; only the pop-up's buttons react to the mouse while it is open.

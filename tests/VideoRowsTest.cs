@@ -159,6 +159,18 @@ class VideoRowsTest
         popup.GetMethod("Close", All).Invoke(null, new object[] { true, "test" });
         clock = 100f; Invoke(tick, null);
         Check(!open() && lastSet == "2560x1440 full", "Keep: stays 2560x1440 fullscreen");
+        // Fullscreen -> fullscreen at another size goes through windowed first (black screen in John's tests).
+        Invoke(change, s, index["Resolution"], -1);
+        Invoke(activate, s, index["Resolution"]);
+        Check(lastSet == "1920x1080 window", "fullscreen 2560 -> fullscreen 1920: windowed 1920x1080 first (" + lastSet + ")");
+        clock = 100.4f; Invoke(tick, null);
+        Check(lastSet == "1920x1080 full", "then fullscreen 1920x1080 (" + lastSet + ")");
+        clock = 100.7f; Invoke(tick, null);
+        clock = 116f; Invoke(tick, null);
+        Check(!open() && lastSet == "2560x1440 window", "no answer: going back to fullscreen 2560 starts with windowed 2560 (" + lastSet + ")");
+        clock = 116.4f; Invoke(tick, null);
+        Check(lastSet == "2560x1440 full", "and ends fullscreen 2560x1440 (" + lastSet + ")");
+        clock = 117f; Invoke(tick, null);
         Check((bool)blockAdd.Invoke(null, new[] { rowsClicks }), "pop-up closed: rows register again");
         Check(Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "rows show the kept display");
 

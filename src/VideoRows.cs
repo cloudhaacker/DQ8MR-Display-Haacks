@@ -270,9 +270,22 @@ namespace DisplayHaacks
             {
                 Log("  before: " + Platform.WindowInfo());
                 if (Platform.Unmaximize()) Log("  the window was maximized (Windows then ignores size changes); restored it first");
-                Platform.SetResolution(size.W, size.H, full);
                 checkSize = size;
                 checkFull = full;
+                Platform.Size now = Platform.Current();
+                if (full && Platform.Fullscreen() && (now.W != size.W || now.H != size.H))
+                {
+                    // John's tests (2026-12-03): fullscreen -> fullscreen at a bigger size (640x480 or 1600x900 ->
+                    // 2560x1440) went black every time, while windowed -> fullscreen at that size always worked. In
+                    // fullscreen the window stays screen-sized and only Unity's picture changes; going through a
+                    // window for a moment takes the path that works.
+                    Log("  fullscreen to fullscreen: going through windowed " + size + " first");
+                    Platform.SetResolution(size.W, size.H, false);
+                    checkStep = 10;
+                    checkAt = Platform.Now() + 0.3f;
+                    return true;
+                }
+                Platform.SetResolution(size.W, size.H, full);
                 checkStep = 0;
                 checkAt = Platform.Now() + 0.25f;
                 return true;
@@ -288,6 +301,15 @@ namespace DisplayHaacks
         {
             if (checkStep < 0 || Platform.Now() < checkAt) return;
             string unity = "Unity " + Describe(Platform.Current(), Platform.Fullscreen());
+            if (checkStep == 10)
+            {
+                Log("  in between: " + Platform.WindowInfo() + "; " + unity + "; now fullscreen");
+                try { Platform.SetResolution(checkSize.W, checkSize.H, true); }
+                catch (Exception e) { MelonLogger.Warning("Unity refused the display change: " + e.Message); }
+                checkStep = 0;
+                checkAt = Platform.Now() + 0.25f;
+                return;
+            }
             if (checkStep == 0)
             {
                 Log("  after: " + Platform.WindowInfo() + "; " + unity);
