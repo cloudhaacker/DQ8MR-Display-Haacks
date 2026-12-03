@@ -1,0 +1,43 @@
+# Video Haacks: project state and handoff
+
+Read this first when picking the project up in a new session.
+
+## Current state (2026-12-03)
+- **0.1.0 built, tested offline, awaiting John's Windows test.** Started from the Mod Haacks HANDOFF entry of 2026-12-03 (branch `next` of cloudhaacker/DQ8MR-Mod-Haacks-Menu): display settings as their own small mod, not part of Mod Haacks.
+- Rows on Settings > Video, above VSync: Display mode (Fullscreen/Windowed), Resolution, Monitor (only with 2+ monitors, next start, Unity's `UnitySelectMonitor` pref), Unity Launcher (Shown/Hidden, next start). Under Wine only the Unity Launcher row.
+- How the rows get there: the toolkit's own option list `DQ8MR.Mods.Toolkit.ModOptions.Add(label, choices, Func<int> get, Action<int> set, order)` (internal, so called through reflection). The toolkit chooses a row's page by label in `SettingsScreen.VideoOrder`/`OptionPage`; a Harmony postfix on `VideoOrder` returns 0 for our labels (Video page, first group). Our Order values 1-4 sort before VSync (45) and Run in background (47). A postfix on `SetPage(Video)` refreshes the resolution list. No drawing or input code of our own.
+- Display mode and Resolution apply 0.8 s after the last press (`VideoRows.Tick` from `OnUpdate`), so scrolling doesn't resize at every step. The row keeps showing the choice until Unity has resized (up to 2 s), then re-reads.
+- Unity Launcher: changes only `PlayerSettings.displayResolutionDialog` (1 shown, 2 hidden by default) and `resizableWindow` (off/on) in the player's own `DQ8MR_Data/globalgamemanagers` (Engine/LauncherSetting.cs parses SerializedFile 17, finds PlayerSettings, then the field run around displayResolutionDialog; must match exactly once). On John's file: offsets 4388 and 4425. Backup of the file before each change in `UserData/VideoHaacks/globalgamemanagers.before-change`; temp write + verify; if busy, retried at quit. Refuses while Mod Haacks' state.txt says it has placed a file there.
+- Credit: TimsRetroSessions' "Disable Unity Launcher" mod (John's copy: `Disable_Unity_Launcher_7_1_2026-10-26...rar`) supplied the values (dialog 2, resizable on). Compared 2026-12-03: his PlayerSettings differs from John's in exactly those 2 bytes, but his file's ScriptMapper (shader list) has 4272 entries vs the current port's 4269, so it comes from another port build. That is why Video Haacks patches in place instead of shipping a file. Nexus link for the credit still needed from John.
+- John asked to call the project "Video Haacks"; the repo is named DQ8MR-Display-Haacks. Mod name in MelonLoader and README is "Video Haacks"; rename is easy if he prefers "Display Haacks".
+
+## To test (John, Windows)
+1. Settings > Video shows Framerate, Display mode, Resolution, (Monitor), Unity Launcher, then VSync and the rest.
+2. Windowed <-> Fullscreen and a few resolutions; values persist after a restart.
+3. Unity Launcher: Mod Haacks' Disable Unity Launcher switched off first (or the row says "Set by Mod Haacks"); Hidden -> restart -> no launcher; which key held at start brings it back (Shift/Alt/Ctrl?); Shown -> restart -> launcher back.
+4. With two monitors: Monitor 2 -> restart -> game on monitor 2.
+5. Send `MelonLoader/Latest.log` (Video Haacks lines log every step with full paths).
+
+## Ideas not started
+- Quality level row: probably little effect, since the port does its own AA and shadows; check `QualitySettings.names` in a log first.
+- A "keep this resolution?" countdown that reverts after 10 s if not confirmed (common in PC games); only worth it if a bad resolution ever leaves the screen unusable.
+- A `mod.txt` so Mod Haacks shows Video Haacks with a description and category.
+
+## Working agreements
+- John has the ideas, designs and tests; Claude writes the code and explains in plain language. Say so plainly in READMEs, release notes and posts.
+- One fix per release (small bundles only if John agrees). Each release: bump `Version` in `src/VideoHaacksMod.cs`, update this file and `CHANGELOG.md`, run `tests/run.sh`, commit as cloudhaacker with the session's attribution trailer, push with `git -c push.negotiate=true push`, send John the DLL zipped.
+- Read John's logs in full before diagnosing. Start each reply with one sentence saying what comes next. Explain any GitHub steps.
+- Must work wherever the game runs: Windows and Wine (AYN Thor via DroidDeck Dual Screen). Use `Path.Combine`.
+- Design goal (John): everything should look like it was always part of the game. Use the toolkit's own rows; no custom drawing.
+
+## Safety rules
+- Never disturb the live game: rows only through the toolkit's ModOptions list.
+- Never lose a user's files: backup before every change to globalgamemanagers, verify every write, change nothing if the layout isn't recognised.
+- Never touch `DQ8MR_Data/Managed` or save files. Log every step with full paths.
+
+## Setup
+- Game: DQ8MR (port build of 2026-12-02), Unity 2017.4.8f1, Mono x64, D3D11 fullscreen mode "Fullscreen Window". MelonLoader 0.5.7 Open-Beta with HarmonyX.
+- Build: `./build.sh MANAGED_DIR MELONLOADER_DIR out` (needs `mcs` and `mono`). Tests: `tests/run.sh MANAGED_DIR MELONLOADER_DIR ORIGINAL_GGM [TIMS_GGM]` (the VideoRows test stands in for Unity's screen and skips `Clicks.Take`, which needs the engine).
+
+## Release history
+- 0.1.0 (2026-12-03): Display mode, Resolution, Monitor and Unity Launcher rows.

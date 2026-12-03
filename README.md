@@ -1,0 +1,74 @@
+# Video Haacks
+
+**Resolution, window mode and monitor choices inside Dragon Quest VIII: Masterpiece Reborn's own Settings > Video page (PC).**
+
+Unity shows a launcher window (the "Unity Launcher") before the game starts. That window is the only place to pick a resolution, windowed or fullscreen, and a monitor. Many players hide the launcher with a mod, and then they can't change those settings anymore. Video Haacks moves the choices into the game's Video page, next to VSync and the other display settings, and adds a row that hides or shows the launcher itself.
+
+> **How this is made:** John (cloudhaacker) has the ideas, designs and tests everything. Claude, an AI by Anthropic, writes the code. Nothing here is presented as hand-written by John.
+
+## The rows
+
+Settings > Video, above VSync:
+
+| Row | Choices | When it applies |
+|---|---|---|
+| Display mode | Fullscreen, Windowed | About a second after you stop pressing left/right |
+| Resolution | The sizes your monitor offers | About a second after you stop pressing left/right |
+| Monitor | 1, 2, ... (only shown with two or more monitors) | Next start |
+| Unity Launcher | Shown, Hidden | Next start |
+
+- The short wait on Display mode and Resolution means scrolling through the list doesn't resize the window at every step. Only the size you stop on is applied.
+- Unity remembers the display mode and resolution by itself, so the next start uses them, with or without the launcher.
+- "Fullscreen" here is the game's own fullscreen. In this Unity version (2017.4) that is a borderless window covering the screen.
+- **Under Wine** (for example DroidDeck on the AYN Thor), DroidDeck decides the window size, so only the Unity Launcher row appears there.
+
+## The Unity Launcher row, and credit to TimsRetroSessions
+
+The values for hiding the launcher come from **TimsRetroSessions' "Disable Unity Launcher" mod**. He worked out which two settings in `DQ8MR_Data/globalgamemanagers` to change: the launcher becomes "hidden unless a key is held at start", and the window becomes resizable by dragging its edges. Thank you, Tim.
+
+Video Haacks uses the same two values, with one difference in how they get there. His mod is a complete replacement `globalgamemanagers` file. That file also holds other things the Masterpiece Reborn port updates (for example its list of shaders), so a replacement made from a different port build carries that build's content along. The copy tested here came from a different build than the current port (its shader list has 4,272 entries; the current port has 4,269). Video Haacks changes only those two values in **your own** copy of the file and leaves everything else as the port made it.
+
+How it does that safely:
+- It checks the file is laid out the way Unity 2017.4 writes it, and changes nothing if not.
+- It keeps a copy of the file from before each change in `UserData/VideoHaacks/globalgamemanagers.before-change`.
+- It writes a temporary copy first, checks it, then puts it in place and checks it again.
+- If Mod Haacks has placed another mod's copy of the file (for example Disable Unity Launcher), the row says "Set by Mod Haacks" and leaves the file alone. Switch that mod off in Mod Haacks to use the row instead.
+
+If the launcher is hidden and you want it once, Unity is meant to show it when a key is held while the game starts. Which key exactly still needs a test (see Status).
+
+## Requirements
+
+- Dragon Quest VIII: Masterpiece Reborn (the PC port), Unity 2017.4.8f1 build
+- MelonLoader 0.5.7 Open-Beta
+
+## Install
+
+1. Put `VideoHaacks-verX.Y.Z.dll` in the game's `Mods` folder.
+2. If you use Mod Haacks with TimsRetroSessions' Disable Unity Launcher, you can keep it or switch it off and use the Unity Launcher row instead. Both work; only one decides at a time.
+
+To remove: set the Unity Launcher row to Shown first if you want the launcher back, then delete the DLL.
+
+## Status
+
+| Version | What | State |
+|---|---|---|
+| 0.1.0 | Display mode, Resolution, Monitor and Unity Launcher rows | Built and tested offline against the real game code; awaiting John's Windows test |
+
+Still to try in the game: the rows on a real Video page, resizing in both modes, the Monitor row with two monitors, the launcher hidden and shown again, and which key brings the launcher back while hidden.
+
+## Building
+
+```
+./build.sh MANAGED_DIR MELONLOADER_DIR [OUT_DIR]
+tests/run.sh MANAGED_DIR MELONLOADER_DIR ORIGINAL_GLOBALGAMEMANAGERS [TIMS_GLOBALGAMEMANAGERS]
+```
+
+Needs `mcs` and `mono`. `MANAGED_DIR` is the game's `DQ8MR_Data/Managed`; `MELONLOADER_DIR` holds `MelonLoader.dll` and `0Harmony.dll`.
+
+## Related
+
+- [Mod Haacks](https://github.com/cloudhaacker/DQ8MR-Mod-Haacks-Menu): one in-game place to switch DQ8MR mods on and off. Video Haacks can be switched off there.
+
+## License
+
+MIT. See LICENSE.
