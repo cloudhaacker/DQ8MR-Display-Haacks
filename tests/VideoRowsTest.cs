@@ -149,9 +149,17 @@ class VideoRowsTest
         Invoke(activate, s, index["Display mode"]);
         Check(lastSet == "2560x1440 full" && open(), "Confirm on Display mode applies both picks");
         Check((int)popup.GetField("cursor", All).GetValue(null) == 1, "pop-up cursor starts on Go back");
+        var blockAdd = rows.GetMethod("BeforeClicksAdd", All);
+        object rowsClicks = FormatterServices.GetUninitializedObject(game.GetType("DQ8MR.Mods.Toolkit.Clicks"));
+        object popClicks = popup.GetField("clicks", All).GetValue(null);
+        Check(!(bool)blockAdd.Invoke(null, new[] { rowsClicks }), "pop-up open: rows behind can't register for mouse hover");
+        Check(popClicks == null || (bool)blockAdd.Invoke(null, new[] { popClicks }), "pop-up open: its own buttons still can");
+        var info = harmonyAsm.GetType("HarmonyLib.Harmony").GetMethod("GetPatchInfo").Invoke(null, new object[] { game.GetType("DQ8MR.Mods.Toolkit.Clicks").GetMethod("Add", All) });
+        Check(info != null, "Clicks.Add has the Display Haacks prefix");
         popup.GetMethod("Close", All).Invoke(null, new object[] { true, "test" });
         clock = 100f; Invoke(tick, null);
         Check(!open() && lastSet == "2560x1440 full", "Keep: stays 2560x1440 fullscreen");
+        Check((bool)blockAdd.Invoke(null, new[] { rowsClicks }), "pop-up closed: rows register again");
         Check(Value(optT, Row(optAll, optT, "Display mode")) == "Fullscreen" && Value(optT, Row(optAll, optT, "Resolution")) == "2560 x 1440", "rows show the kept display");
 
         // Confirm with nothing picked does nothing; a pick left behind on leaving the page is dropped.

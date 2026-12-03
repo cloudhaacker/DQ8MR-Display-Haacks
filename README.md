@@ -56,9 +56,10 @@ To remove: set the Unity Launcher row to Shown first if you want the launcher ba
 |---|---|---|
 | 0.1.0 | Display mode, Resolution, Monitor and Unity Launcher rows | John's Windows test 2026-12-03: rows, resizing and the launcher row work; one black screen going back to 2560 x 1440 fullscreen |
 | 0.2.0 | Pick, Confirm, then "Keep this display?" with automatic go-back after 15 s; launcher row also sees a switched-on (not yet placed) Mod Haacks launcher mod | John's test 2026-12-03: pop-up, Keep, Go back, Back and the countdown all work; launcher returns with Shift or Ctrl. Still: smaller windowed sizes stayed screen-sized (game drawn small, bottom-left), and fullscreen at 2560 x 1440 went black after a split second |
-| 0.2.1 | Window un-maximized before each change, windowed size checked and corrected, window state logged; pop-up cursor starts on Go back and ignores presses for half a second | Tested offline; awaiting John's test |
+| 0.2.1 | Window un-maximized before each change, windowed size checked and corrected, window state logged; pop-up cursor starts on Go back and ignores presses for half a second | John's test 2026-12-03: all windowed sizes right, fullscreen at 2560 x 1440 no longer black. Left: rows behind the pop-up light up under the mouse |
+| 0.2.2 | Rows behind the Keep pop-up no longer light up under the mouse | Tested offline; awaiting John's test |
 
-Still to try in the game: windowed sizes below the screen size, going back to fullscreen at the screen's own size, and the Monitor row with two monitors.
+Still to try in the game: the mouse over rows behind the pop-up, and the Monitor row with two monitors.
 
 ## Building
 

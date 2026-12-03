@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 (2026-12-03)
+- John's test of 0.2.1: every windowed size now gets the right window, and going back to 2560 x 1440 fullscreen works (no black screen), from windowed and from 1600 x 900.
+- Rows behind the Keep pop-up no longer light up when the mouse moves over them; only the pop-up's buttons react to the mouse while it is open.
+
 ## 0.2.1 (2026-12-03)
 - John's test of 0.2.0: windowed sizes below the screen size kept a screen-sized window with the game drawn small in its bottom-left corner; going to 2560 x 1440 fullscreen still went black after a split second. Launcher comes back with Shift or Ctrl held at start.
 - Before each display change the game window is un-maximized (a maximized window ignores size changes). A moment after a windowed change, the window's inside is checked and, if Windows kept it wrong, set to the chosen size and centred.

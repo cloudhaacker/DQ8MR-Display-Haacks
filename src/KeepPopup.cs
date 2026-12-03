@@ -31,6 +31,9 @@ namespace DisplayHaacks
 
         public static bool IsOpen { get; private set; }
 
+        // The pop-up's own click tracker (the rows behind it are kept from registering while it's open).
+        public static bool Owns(object clickTracker) { return clickTracker != null && clickTracker == clicks; }
+
         public static bool Init(out string problem)
         {
             ui = ToolkitUi.Init(out problem);

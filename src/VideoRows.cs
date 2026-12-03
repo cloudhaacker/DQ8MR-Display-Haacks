@@ -84,6 +84,13 @@ namespace DisplayHaacks
                 Patch(harmony, settings, "Activate", "BeforeActivate", null);
                 Patch(harmony, settings, "Tick", "BeforeTick", null);
                 Patch(harmony, settings, "Draw", null, "AfterDraw");
+                // The toolkit highlights whatever registered box the mouse is over, and the Settings rows register
+                // theirs before the pop-up is drawn. While the pop-up is open, only its own buttons may register,
+                // so a bumped mouse doesn't light up rows behind it (John's 0.2.1 test; Mod Haacks 0.7.1 had the same).
+                Type clickType = GameApi.Find("DQ8MR.Mods.Toolkit.Clicks");
+                MethodInfo clickAdd = clickType == null ? null : clickType.GetMethod("Add", All, null, new[] { typeof(UnityEngine.Rect), typeof(int) }, null);
+                if (clickAdd != null) harmony.Patch(clickAdd, new HarmonyLib.HarmonyMethod(typeof(VideoRows).GetMethod("BeforeClicksAdd", All)), null);
+                else Log("Clicks.Add not found; rows behind the Keep pop-up may still light up under the mouse");
                 string problem;
                 if (!KeepPopup.Init(out problem)) Log("the Keep pop-up can't be drawn (" + problem + "); a display change still goes back by itself after " + KeepPopup.Seconds + " s unless kept");
 
@@ -239,6 +246,11 @@ namespace DisplayHaacks
             }
             __result = true;
             return false;
+        }
+
+        private static bool BeforeClicksAdd(object __instance)
+        {
+            return !KeepPopup.IsOpen || KeepPopup.Owns(__instance);
         }
 
         private static void AfterDraw(object[] __args)
