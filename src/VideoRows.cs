@@ -246,11 +246,23 @@ namespace DisplayHaacks
             if (KeepPopup.IsOpen) KeepPopup.Draw(__args[0]);
         }
 
+        // A display change, then a look at the window a moment later (Unity resizes at the end of the frame).
+        private static Platform.Size checkSize;
+        private static bool checkFull;
+        private static int checkStep = -1;
+        private static float checkAt = -1;
+
         private static bool SetDisplay(Platform.Size size, bool full)
         {
             try
             {
+                Log("  before: " + Platform.WindowInfo());
+                if (Platform.Unmaximize()) Log("  the window was maximized (Windows then ignores size changes); restored it first");
                 Platform.SetResolution(size.W, size.H, full);
+                checkSize = size;
+                checkFull = full;
+                checkStep = 0;
+                checkAt = Platform.Now() + 0.25f;
                 return true;
             }
             catch (Exception e)
@@ -260,9 +272,34 @@ namespace DisplayHaacks
             }
         }
 
+        private static void CheckWindow()
+        {
+            if (checkStep < 0 || Platform.Now() < checkAt) return;
+            string unity = "Unity " + Describe(Platform.Current(), Platform.Fullscreen());
+            if (checkStep == 0)
+            {
+                Log("  after: " + Platform.WindowInfo() + "; " + unity);
+                if (!checkFull && !Platform.InnerIs(checkSize.W, checkSize.H))
+                {
+                    Log("  the window's inside isn't " + checkSize + "; sizing the window to it");
+                    Platform.FitWindowed(checkSize.W, checkSize.H);
+                    checkStep = 1;
+                    checkAt = Platform.Now() + 0.3f;
+                    return;
+                }
+            }
+            else
+            {
+                Log("  after sizing the window: " + Platform.WindowInfo() + "; " + unity);
+            }
+            checkStep = -1;
+            RefreshRows();
+        }
+
         // Called every frame by the mod: the Keep pop-up's countdown runs even when nothing can be seen or pressed.
         public static void Tick()
         {
+            CheckWindow();
             KeepPopup.Countdown();
         }
 

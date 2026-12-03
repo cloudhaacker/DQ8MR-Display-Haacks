@@ -33,6 +33,11 @@ namespace DisplayHaacks
         public static Func<string, int, int> GetPref = delegate (string k, int d) { return PlayerPrefs.GetInt(k, d); };
         public static Action<string, int> SetPref = delegate (string k, int v) { PlayerPrefs.SetInt(k, v); PlayerPrefs.Save(); };
         public static Func<float> Now = delegate { return Time.unscaledTime; };
+        // The game window as Windows sees it (GameWindow.cs); the tests stand in for these too.
+        public static Func<string> WindowInfo = delegate { return GameWindow.Describe(); };
+        public static Func<bool> Unmaximize = delegate { return GameWindow.Unmaximize(); };
+        public static Func<int, int, bool> InnerIs = delegate (int w, int h) { return GameWindow.InnerIs(w, h); };
+        public static Action<int, int> FitWindowed = delegate (int w, int h) { GameWindow.FitWindowed(w, h); };
 
         [DllImport("kernel32.dll", CharSet = CharSet.Ansi)]
         private static extern IntPtr GetModuleHandle(string name);

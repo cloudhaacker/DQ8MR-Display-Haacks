@@ -7,7 +7,7 @@ namespace DisplayHaacks
     // "Keep this display?" after a display change, drawn over the Settings screen in the toolkit's own pop-up style
     // (the same panel, buttons and sizes as Mod Haacks' and the Save Manager's pop-ups).
     //   Keep     the new display stays.
-    //   Go back  the old display comes back. Back does the same.
+    //   Go back  the old display comes back. Back does the same. The cursor starts here.
     // With no answer within Seconds, the old display comes back by itself. That is what rescues a black or unreadable
     // screen: the player doesn't have to see or press anything.
     internal static class KeepPopup
@@ -26,6 +26,8 @@ namespace DisplayHaacks
         private static Action<string> onRevert;
         private static float deadline;
         private static int cursor;
+        private static float openedAt;
+        private const float IgnoreInputFor = 0.5f; // a press still held from Confirm, or mashed blindly, doesn't count
 
         public static bool IsOpen { get; private set; }
 
@@ -46,7 +48,9 @@ namespace DisplayHaacks
             fromText = from;
             onKeep = keep;
             onRevert = revert;
-            cursor = 0;
+            // The cursor starts on Go back: a player who can't see the screen and presses Confirm gets the old display.
+            cursor = 1;
+            openedAt = Platform.Now();
             deadline = Platform.Now() + Seconds;
             IsOpen = true;
             if (ui)
@@ -64,6 +68,7 @@ namespace DisplayHaacks
             int dx, dy;
             bool confirm, cancel;
             ToolkitUi.ReadNav(nav, out dx, out dy, out confirm, out cancel);
+            if (Platform.Now() - openedAt < IgnoreInputFor) return;
             if (click >= ClickBase && click < ClickBase + Items.Length)
             {
                 cursor = click - ClickBase;

@@ -62,6 +62,11 @@ class VideoRowsTest
         Set(plat, "GetPref", (Func<string, int, int>)((k, d) => prefs.ContainsKey(k) ? prefs[k] : d));
         Set(plat, "SetPref", (Action<string, int>)((k, v) => prefs[k] = v));
         Set(plat, "Now", (Func<float>)(() => clock));
+        bool maximized = true; string fitted = "";
+        Set(plat, "WindowInfo", (Func<string>)(() => "test window" + (maximized ? ", MAXIMIZED" : "")));
+        Set(plat, "Unmaximize", (Func<bool>)(() => { bool was = maximized; maximized = false; return was; }));
+        Set(plat, "InnerIs", (Func<int, int, bool>)((w, h) => false));
+        Set(plat, "FitWindowed", (Action<int, int>)((w, h) => fitted = w + "x" + h));
 
         var rows = mod.GetType("DisplayHaacks.VideoRows");
         rows.GetField("Log", All).SetValue(null, (Action<string>)(msg => Console.WriteLine("    | " + msg)));
@@ -128,6 +133,10 @@ class VideoRowsTest
         // Confirm applies and opens Keep; no answer -> the old display comes back by itself.
         Invoke(activate, s, index["Resolution"]);
         Check(lastSet == "2560x1440 window" && open(), "Confirm applied 2560x1440 windowed and opened Keep");
+        Check(!maximized, "window un-maximized before the change");
+        clock = 30.3f; Invoke(tick, null);
+        Check(fitted == "2560x1440", "windowed: window sized to 2560x1440 when Windows kept it wrong (" + fitted + ")");
+        clock = 30.7f; Invoke(tick, null);
         clock = 40f; Invoke(tick, null);
         Check(open(), "still asking after 10 s");
         clock = 45.1f; Invoke(tick, null);
@@ -139,6 +148,7 @@ class VideoRowsTest
         Invoke(change, s, index["Display mode"], 1);
         Invoke(activate, s, index["Display mode"]);
         Check(lastSet == "2560x1440 full" && open(), "Confirm on Display mode applies both picks");
+        Check((int)popup.GetField("cursor", All).GetValue(null) == 1, "pop-up cursor starts on Go back");
         popup.GetMethod("Close", All).Invoke(null, new object[] { true, "test" });
         clock = 100f; Invoke(tick, null);
         Check(!open() && lastSet == "2560x1440 full", "Keep: stays 2560x1440 fullscreen");

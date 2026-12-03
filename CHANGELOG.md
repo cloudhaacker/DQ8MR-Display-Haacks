@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2026-12-03)
+- John's test of 0.2.0: windowed sizes below the screen size kept a screen-sized window with the game drawn small in its bottom-left corner; going to 2560 x 1440 fullscreen still went black after a split second. Launcher comes back with Shift or Ctrl held at start.
+- Before each display change the game window is un-maximized (a maximized window ignores size changes). A moment after a windowed change, the window's inside is checked and, if Windows kept it wrong, set to the chosen size and centred.
+- The log now shows what Windows reports about the window before and after each change (inside and outside size, maximized, title bar or borderless, DPI, monitor and work area), to pin down the black screen.
+- Keep pop-up: the cursor starts on Go back, and presses in its first half second are ignored, so a blind press on a black screen goes back.
+
 ## 0.2.0 (2026-12-03)
 - John's test of 0.1.0: going back to 2560 x 1440 fullscreen from windowed left the screen black (game still running; fine after a restart).
 - Display mode and Resolution no longer apply on their own. Left/right picks (shown with "(Confirm to apply)"), Confirm applies, then a "Keep this display?" pop-up. No answer within 15 seconds, Go back, or Back returns to the previous display, so a black screen fixes itself.
