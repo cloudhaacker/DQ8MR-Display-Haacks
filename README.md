@@ -40,8 +40,8 @@ If the launcher is hidden and you want it once, **hold Shift or Ctrl while the g
 
 ## Requirements
 
-- Dragon Quest VIII: Masterpiece Reborn (the PC port), Unity 2017.4.8f1 build
-- MelonLoader 0.5.7 Open-Beta
+- [Dragon Quest VIII - Masterpiece Reborn](https://www.nexusmods.com/dragonquestviii/mods/1) by the Masterpiece Reborn Team (the PC port), Unity 2017.4.8f1 build
+- MelonLoader 0.5.7 Open-Beta ("MelonLoader for DQ8" on the Dragon Quest VIII Nexus)
 
 ## Install
 
@@ -59,9 +59,10 @@ To remove: set the Unity Launcher row to Shown first if you want the launcher ba
 | 0.2.1 | Window un-maximized before each change, windowed size checked and corrected, window state logged; pop-up cursor starts on Go back and ignores presses for half a second | John's test 2026-12-03: all windowed sizes right, fullscreen at 2560 x 1440 no longer black. Left: rows behind the pop-up light up under the mouse |
 | 0.2.2 | Rows behind the Keep pop-up no longer light up under the mouse | John's test 2026-12-03: fixed. Left: 640 x 480 fullscreen -> 2560 x 1440 fullscreen went black |
 | 0.2.3 | Fullscreen to fullscreen at another size goes through windowed for a moment | John's test 2026-12-03: still black. Every log: after a smaller fullscreen size, the next two tries at the screen's size go black, the third works |
-| 0.3.0 | Fullscreen always at the screen's own size; smaller sizes only in Windowed (John's decision) | Tested offline; awaiting John's test |
+| 0.3.0 | Fullscreen always at the screen's own size; smaller sizes only in Windowed (John's decision) | John's test 2026-12-03: every windowed size and every return to fullscreen worked |
+| 1.0.0 | First public release on Nexus Mods | Same code as 0.3.0 |
 
-Still to try in the game: switching between Fullscreen and Windowed sizes on 0.3.0, and the Monitor row with two monitors.
+Not yet tested: the Monitor row (needs two monitors).
 
 ## Building
 

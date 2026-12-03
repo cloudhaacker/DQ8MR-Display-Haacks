@@ -1,0 +1,86 @@
+=== NEXUS MODS PAGE FOR DISPLAY HAACKS (copy each part into the matching field) ===
+
+--- Mod name ---
+Display Haacks
+
+--- Version ---
+1.0.0
+
+--- Category ---
+User Interface (or Miscellaneous)
+
+--- Brief overview / summary (the short line under the title) ---
+Resolution, Windowed/Fullscreen and an on/off switch for the Unity Launcher, right in the game's own Settings > Video page. Safe changes with an automatic "Keep this display?" go-back.
+
+--- Requirements (add these with Nexus's "Requirements" tool, by searching on the Dragon Quest VIII Nexus) ---
+Dragon Quest VIII - Masterpiece Reborn   (https://www.nexusmods.com/dragonquestviii/mods/1)
+MelonLoader for DQ8                       (search "MelonLoader for DQ8" on the Dragon Quest VIII Nexus)
+
+--- Description (paste into the description box; Nexus uses these [b] [url] [list] codes) ---
+
+[size=5][b]Display Haacks[/b][/size]
+[i]Display settings for Dragon Quest VIII - Masterpiece Reborn, inside the game's own menus.[/i]
+
+The Unity Launcher (the little window that opens before the game) is the only place to pick a resolution or switch between windowed and fullscreen. Many players turn it off, and then they can't change those settings anymore. Display Haacks puts them where they belong: in [b]Settings > Video[/b], above VSync, looking and working just like the game's own rows.
+
+[size=4][b]What it adds[/b][/size]
+[list]
+[*][b]Display mode[/b]: Fullscreen or Windowed.
+[*][b]Resolution[/b]: any size your monitor offers in Windowed. Fullscreen always uses your screen's own size (see below).
+[*][b]Unity Launcher[/b]: Shown or Hidden, so you can turn the launcher off without replacing any game files. While it's hidden, hold [b]Shift[/b] or [b]Ctrl[/b] as the game starts to see it once.
+[*][b]Monitor[/b]: only appears if you have two or more monitors; picks the monitor the game starts on. [i](Not tested yet, since I only have one monitor. Feedback welcome!)[/i]
+[/list]
+
+[size=4][b]Safe changes[/b][/size]
+[list]
+[*]Scrolling through sizes changes nothing. Your pick shows "(Confirm to apply)" until you press Confirm.
+[*]After a change, a [b]Keep this display?[/b] pop-up appears. If you don't choose Keep within 15 seconds, your old display comes back by itself, so a black or unreadable screen fixes itself. Just wait.
+[*]Windowed sizes come out exactly the size you chose, centred on your screen, even with Windows display scaling turned up.
+[/list]
+
+[b]Why fullscreen is always your screen's size:[/b] in this game, fullscreen is a borderless window that covers your screen. A smaller fullscreen size only stretched a smaller, blurrier picture across it, and coming back from one could leave the screen black. For a smaller picture, use Windowed.
+
+[size=4][b]Installation[/b][/size]
+[list=1]
+[*]Install [url=https://www.nexusmods.com/dragonquestviii/mods/1]Dragon Quest VIII - Masterpiece Reborn[/url] and MelonLoader for DQ8.
+[*]Extract this zip into the game folder (the one with DQ8MR.exe). The DLL goes in the [b]Mods[/b] folder.
+[*]Start the game and open Settings > Video.
+[/list]
+[b]Mod Haacks users:[/b] put the zip's contents in a folder inside ModHaacks and switch it on in the Mods screen instead.
+
+[b]Using "Disable Unity Launcher" by TimsRetroSessions?[/b] You can keep it, or switch it off and use the Unity Launcher row instead. If Mod Haacks has it switched on, the row shows "Set by Mod Haacks" and leaves the file alone, so the two never fight.
+
+[b]Uninstall:[/b] if you want the launcher back, set Unity Launcher to Shown first, then delete DisplayHaacks-ver1.0.0.dll from Mods.
+
+[size=4][b]Good to know[/b][/size]
+[list]
+[*]Tested on Windows 11. On the AYN Thor (DroidDeck), the window size belongs to DroidDeck, so only the Unity Launcher row appears there.
+[*]Before changing the launcher setting, the mod keeps a copy of the game file it edits in UserData\DisplayHaacks.
+[*]Every step is written to MelonLoader\Latest.log. Please include it with any bug report.
+[/list]
+
+[size=4][b]Credits[/b][/size]
+[list]
+[*][b]TimsRetroSessions[/b], for [url=https://www.nexusmods.com/dragonquestviii/mods/7]Disable Unity Launcher[/url]. He worked out which two Unity settings hide the launcher, and Display Haacks uses his exact values. The difference is only in how they're applied: Display Haacks changes those two values in your own copy of the file instead of replacing the whole file, so it keeps working as the port updates. Thank you, Tim!
+[*][b]The Masterpiece Reborn Team[/b] (mike9k1 and everyone involved), for [url=https://www.nexusmods.com/dragonquestviii/mods/1]Dragon Quest VIII - Masterpiece Reborn[/url] and its toolkit. Display Haacks adds its rows through the toolkit's own options list and uses its menu styling, which is why it fits in so naturally. None of this exists without their work.
+[*][b]LavaGang[/b], for MelonLoader.
+[/list]
+
+[size=4][b]How this mod was made[/b][/size]
+I (cloudhaacker) came up with the idea, designed how it works and looks, and tested every version in the game. The code was written by Claude, an AI by Anthropic. I'm not presenting the code as my own work. The source is open on GitHub: [url=https://github.com/cloudhaacker/DQ8MR-Display-Haacks]cloudhaacker/DQ8MR-Display-Haacks[/url] (MIT license).
+
+Display Haacks is a fan-made mod, not part of Masterpiece Reborn, and not made or endorsed by Square Enix.
+
+--- Permissions and credits tab (suggested) ---
+Credits: TimsRetroSessions (Unity Launcher values, from Disable Unity Launcher); Masterpiece Reborn Team (the port and its toolkit); LavaGang (MelonLoader); code written by Claude (Anthropic), designed and tested by cloudhaacker.
+Upload permission: You can upload this file to other sites but you must credit me as the creator of the file.
+Modification permission: You are allowed to modify my files and release bug fixes or improve on the features so long as you credit me as the original creator.
+Conversion permission: You can convert this file to work with other games as long as you credit me as the creator of the file.
+Asset use permission: You are allowed to use the assets in this file without permission as long as you credit me.
+(The code is MIT licensed on GitHub, which already allows all of this with credit.)
+
+--- File to upload ---
+DisplayHaacks-ver1.0.0.zip (contains Mods\DisplayHaacks-ver1.0.0.dll). File category: Main Files. Description: "Extract into the game folder."
+
+--- Images ---
+Your screenshot of Settings > Video showing the rows. A second one of the "Keep this display?" pop-up would show off the safety feature.

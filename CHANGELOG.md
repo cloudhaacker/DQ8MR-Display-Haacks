@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (2026-12-03)
+- First public release (Nexus Mods). Same as 0.3.0, which John tested on Windows: every windowed size and every return to fullscreen worked.
+- Rows: Display mode, Resolution (fullscreen = screen size), Unity Launcher, and Monitor with 2+ monitors (not yet tested).
+
 ## 0.3.0 (2026-12-03)
 - John's test of 0.2.3: still black. Across all his logs, after a smaller fullscreen size had been used, the next two tries at 2560 x 1440 fullscreen went black whichever way, and the third worked; Windows reported the same window state for black and working tries.
 - Decided with John: Fullscreen always uses the screen's own size. In Fullscreen, Resolution shows "2560 x 1440 (screen size)"; picking Windowed brings back every size. A windowed size picked on the page is remembered while Display mode is flipped back and forth.

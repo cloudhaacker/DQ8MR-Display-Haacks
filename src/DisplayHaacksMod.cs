@@ -10,7 +10,7 @@ namespace DisplayHaacks
     // Masterpiece Reborn's own Settings > Video page, plus a row that hides or shows the Unity Launcher itself.
     public class DisplayHaacksMod : MelonMod
     {
-        public const string Version = "0.3.0";
+        public const string Version = "1.0.0";
         private bool ready;
 
         // Late initialize runs once Unity and the game's own code are ready (Mod Haacks and the Save Manager start here too).
